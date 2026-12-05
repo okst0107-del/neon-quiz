@@ -1026,12 +1026,20 @@
       <button class="close-x" data-close="settingsModal">✕</button>
     </div>
     <p style="font-size:12.5px; color:#cbd5e1; line-height:1.55; margin-top:0;">
-      외부 웹(tiiny.host 등)에서 <b>✨ AI 새 문제</b>를 생성하려면 본인의 Gemini API 키를 입력해 주세요. 키는 현재 브라우저에만 안전하게 저장됩니다.
+      Google AI Studio에서 발급받은 Gemini API 키(<code>AQ.Ab8...</code> 또는 <code>AIzaSy...</code>)를 입력해 주세요. 키는 현재 브라우저에만 안전하게 저장됩니다.
     </p>
     <div style="display:flex; gap:6px; margin-bottom:10px;">
-      <input type="password" class="modal-input" id="apiKeyInput" placeholder="AIzaSy... 형태의 Gemini API 키" autocomplete="off" />
+      <input type="password" class="modal-input" id="apiKeyInput" placeholder="AQ.Ab8... 또는 AIzaSy... 형태의 API 키" autocomplete="off" />
       <button class="util-btn" id="toggleKeyVisBtn" style="white-space:nowrap;">👁️</button>
     </div>
+    <label style="display:block; font-size:12px; font-weight:800; color:#cbd5e1; margin-bottom:5px;">🤖 사용할 Gemini 모델</label>
+    <select class="modal-input" id="modelSelect" style="margin-bottom:10px;">
+      <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (최신 · 무료 등급 지원 · 추천)</option>
+      <option value="gemini-3.8-flash">Gemini 3.8 Flash (빠름 · 무료 등급 지원)</option>
+      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (초고속 · 무료 등급 지원)</option>
+      <option value="gemini-4-neon">Gemini 4 Neon (고성능 · 유료 결제 필요)</option>
+      <option value="gemini-4-carbon">Gemini 4 Carbon (최상위 · 유료 결제 필요)</option>
+    </select>
     <div id="apiKeyStatus" style="font-size:12px; color:#94a3b8; margin-bottom:12px;"></div>
     <div class="btn-grid-2">
       <button class="primary-btn" style="padding:10px;" id="saveApiKeyBtn">💾 키 저장</button>
@@ -1112,6 +1120,8 @@
   const STORAGE_KEY = 'neon_quiz_show_state_v4';
   const SNAPSHOT_KEY = 'neon_quiz_show_snapshot_v4';
   const API_KEY_STORAGE = 'neon_quiz_custom_api_key';
+  const MODEL_STORAGE = 'neon_quiz_selected_model';
+  const DEFAULT_MODEL = 'gemini-4-hydrogen';
 
   const CATEGORIES = [
     { id: 'geography',  name: '지리',          icon: '🌍' },
@@ -1896,22 +1906,43 @@ ${avoidList}
   }
 ]`;
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.9,
-            responseMimeType: 'application/json'
-          }
-        })
-      });
+      const selectedModel = (storageAvailable && localStorage.getItem(MODEL_STORAGE)) || DEFAULT_MODEL;
+      const tryModels = [selectedModel, 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
+        .filter((m, i, arr) => arr.indexOf(m) === i);
 
-      if (!res.ok) {
-        const errBody = await res.text();
-        throw new Error(`API 오류 (${res.status}): ${errBody.slice(0, 120)}`);
+      let res = null;
+      let lastErr = '';
+      let usedModel = selectedModel;
+
+      for (const modelId of tryModels) {
+        usedModel = modelId;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+        const attempt = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.9,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        if (attempt.ok) {
+          res = attempt;
+          break;
+        }
+        const errBody = await attempt.text();
+        lastErr = `[${modelId}] 오류 (${attempt.status}): ${errBody.slice(0, 140)}`;
+        // Stop retrying if auth error (401/403)
+        if (attempt.status === 401 || attempt.status === 403) break;
+      }
+
+      if (!res) {
+        throw new Error(lastErr || 'AI 호출에 실패했습니다.');
       }
 
       const data = await res.json();
@@ -1992,9 +2023,11 @@ ${avoidList}
     $(id).classList.add('show');
     if (id === 'settingsModal') {
       const k = storageAvailable ? (localStorage.getItem(API_KEY_STORAGE) || '') : '';
+      const m = storageAvailable ? (localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL) : DEFAULT_MODEL;
       $('apiKeyInput').value = k;
       $('apiKeyInput').type = 'password';
-      $('apiKeyStatus').textContent = k ? '✅ 현재 브라우저에 API 키가 저장되어 있습니다.' : 'ℹ️ 저장된 API 키가 없습니다.';
+      if ($('modelSelect')) $('modelSelect').value = m;
+      $('apiKeyStatus').textContent = k ? `✅ API 키 저장됨 (현재 모델: ${m})` : 'ℹ️ 저장된 API 키가 없습니다.';
     }
     if (id === 'restoreModal') {
       $('restoreInput').value = '';
@@ -2125,11 +2158,15 @@ ${avoidList}
     };
     $('saveApiKeyBtn').onclick = () => {
       const val = $('apiKeyInput').value.trim();
+      const selModel = $('modelSelect') ? $('modelSelect').value : DEFAULT_MODEL;
       if (!val) { showToast('API 키를 입력해 주세요.'); return; }
-      if (storageAvailable) localStorage.setItem(API_KEY_STORAGE, val);
+      if (storageAvailable) {
+        localStorage.setItem(API_KEY_STORAGE, val);
+        localStorage.setItem(MODEL_STORAGE, selModel);
+      }
       updateHeaderAndStats();
       closeModal('settingsModal');
-      showToast('✅ Gemini API 키가 저장되었습니다!');
+      showToast(`✅ 저장 완료! (${selModel})`);
     };
     $('clearApiKeyBtn').onclick = () => {
       if (storageAvailable) localStorage.removeItem(API_KEY_STORAGE);
