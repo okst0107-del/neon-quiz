@@ -69,11 +69,28 @@
       gap: 8px;
     }
 
+    .header-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+    }
+
+    .header-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
       min-width: 0;
+      flex: 1;
     }
 
     .logo-badge {
@@ -92,13 +109,14 @@
     }
 
     .brand-title {
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 900;
       letter-spacing: -0.3px;
       background: linear-gradient(90deg, #67e8f9, #e879f9, #fb7185);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       line-height: 1.2;
+      white-space: nowrap;
     }
 
     .brand-sub {
@@ -919,9 +937,16 @@
       color: #e2e8f0;
       font-size: 11.5px;
       line-height: 1.55;
-      max-height: 210px;
+      max-height: 280px;
       overflow-y: auto;
       word-break: break-word;
+    }
+    .diag-log-panel {
+      padding: 8px 9px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      margin-bottom: 8px;
     }
     .diag-box.show { display: block; }
     .diag-section-title {
@@ -1010,18 +1035,23 @@
     <div class="header-top">
       <div class="brand">
         <div class="logo-badge">N</div>
-        <div>
+        <div style="min-width:0;">
           <div class="brand-title">네온 퀴즈SHOW!</div>
-          <div class="brand-sub">
-            <span>15개 분야</span>
-            <span>·</span>
-            <span id="storageBadge">💾 자동 저장 중</span>
-          </div>
         </div>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="soundBtn" title="효과음 켜기/끄기">🔊</button>
         <button class="icon-btn" id="settingsBtn" title="Gemini API 키 설정">⚙️</button>
+      </div>
+    </div>
+
+    <div class="header-status-row">
+      <div class="brand-sub" style="margin-top:0; white-space:nowrap;">
+        <span>15개 분야</span>
+        <span>·</span>
+        <span id="storageBadge">💾 자동 저장 중</span>
+      </div>
+      <div class="header-pills">
         <div class="coin-pill" id="coinPill" title="오답 복습에서 문제를 맞히면 1개씩 획득">🪙 0</div>
         <div class="total-lv-pill" id="totalLvPill">총 Lv.15</div>
       </div>
@@ -1137,6 +1167,7 @@
         <button class="secondary-btn" style="padding:10px 8px; font-size:12.5px;" id="lvAiBtn">✨ AI 7문제 추가</button>
         <button class="util-btn danger" id="lvWrongBtn">📝 오답 복습 (0)</button>
       </div>
+      <button class="util-btn" id="dedupeBankBtn" style="width:100%; margin-top:8px; border-color:rgba(34,211,238,0.4); color:#67e8f9;">🧹 AI 은행 중복 문제 검사 & 정리</button>
     </div>
 
     <div class="cat-grid" id="catGrid"></div>
@@ -1179,13 +1210,18 @@
     </div>
     <label style="display:block; font-size:12px; font-weight:800; color:#cbd5e1; margin-bottom:5px;">🤖 사용할 Gemini 모델</label>
     <select class="modal-input" id="modelSelect" style="margin-bottom:10px;">
-      <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (최신 · 무료 등급 지원 · 추천)</option>
-      <option value="gemini-3.8-flash">Gemini 3.8 Flash (빠름 · 무료 등급 지원)</option>
-      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (초고속 · 무료 등급 지원)</option>
-      <option value="gemini-4-neon">Gemini 4 Neon (고성능 · 유료 결제 필요)</option>
-      <option value="gemini-4-carbon">Gemini 4 Carbon (최상위 · 유료 결제 필요)</option>
+      <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (최신 · 추천)</option>
+      <option value="gemini-3.8-flash">Gemini 3.8 Flash (균형 · 빠름)</option>
+      <option value="gemini-flash-latest">Gemini Flash Latest (최신 안정 별칭)</option>
+      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (초고속 경량)</option>
+      <option value="gemini-flash-lite-latest">Gemini Flash-Lite Latest (최신 경량 별칭)</option>
+      <option value="gemini-4-neon">Gemini 4 Neon (고성능 · 유료)</option>
+      <option value="gemini-4-carbon">Gemini 4 Carbon (최상위 · 유료)</option>
     </select>
-    <button class="util-btn" id="checkModelsBtn" style="width:100%; margin-bottom:10px; border-color:rgba(34,211,238,0.5); background:rgba(34,211,238,0.12); color:#67e8f9;">🔍 내 키로 쓸 수 있는 모델 조회</button>
+    <div class="btn-grid-2" style="margin-bottom:10px;">
+      <button class="util-btn" id="testModelBtn" style="border-color:rgba(251,191,36,0.55); background:rgba(251,191,36,0.13); color:#fde68a;">⚡ 선택 모델 바로 테스트</button>
+      <button class="util-btn" id="checkModelsBtn" style="border-color:rgba(34,211,238,0.5); background:rgba(34,211,238,0.12); color:#67e8f9;">🔍 사용 가능 모델 조회</button>
+    </div>
     <div id="apiKeyStatus" style="font-size:12px; color:#94a3b8; margin-bottom:8px;"></div>
     <div class="diag-box" id="modelDiagBox"></div>
     <div class="btn-grid-2">
@@ -1461,6 +1497,186 @@
     return String(str || '').toLowerCase().replace(/[\s.,?!'"()\[\]{}·\-_:;]/g, '');
   }
 
+  // Semantic Duplicate Detection Engine
+  const STOPWORDS = new Set([
+    '은','는','이','가','을','를','의','에','에서','으로','로','와','과','도','만',
+    '입니다','입니까','일까요','인가요','무엇일까요','무엇인가요','어디일까요','어디인가요',
+    '누구일까요','누구인가요','어느','것일까요','것은','것을','하는','있는','없는','된','되는',
+    '가장','세계에서','지구상에서','다음','중','괄호','안에','들어갈','알맞은','대한','설명',
+    '맞다','틀리다','몇','총','모두','이름은','뜻하는','불리는','부르는','나타내는','해당한다',
+    '나라','국가','작품','사람','동물은','행성은','인물은','도시는'
+  ]);
+  const KO_SUFFIX_RE = /(에서는|으로는|에서|으로|부터|까지|에게|처럼|보다|라고|이라는|이란|인가요|일까요|입니다|이다|은|는|이|가|을|를|의|에|로|와|과|도|만|들)$/;
+
+  function canonicalAnswer(q) {
+    let ans = '';
+    if (Array.isArray(q.shortAnswers) && q.shortAnswers.length > 0) {
+      ans = String(q.shortAnswers[0]);
+    } else if (Array.isArray(q.visualOptions) && q.visualOptions[q.answerIndex]) {
+      ans = String(q.visualOptions[q.answerIndex].label || '');
+    } else if (Array.isArray(q.options) && q.options[q.answerIndex] !== undefined) {
+      ans = String(q.options[q.answerIndex]);
+    }
+    ans = ans.trim().toLowerCase();
+    if (!ans || ans.startsWith('o (') || ans.startsWith('x (') || ['o','x','맞다','틀리다'].includes(ans)) {
+      return '';
+    }
+    const noParen = ans.replace(/\([^)]*\)/g, '').trim();
+    let base = noParen || ans;
+    base = base.replace(/\s*(km|m|cm|mm|kg|g|개|명|년|번|시간|도|℃|%|원|달러|킬로미터|미터|산|시|국|특별시|광역시)$/i, '').trim();
+    const norm = normalizeText(base);
+    if (/^\d$/.test(norm)) return '';
+    return norm;
+  }
+
+  function extractKeywords(text) {
+    const cleaned = String(text || '').toLowerCase()
+      .replace(/\[[^\]]*\]/g, ' ')
+      .replace(/[^0-9a-z가-힣\s]/g, ' ');
+    const tokens = new Set();
+    cleaned.split(/\s+/).forEach(raw => {
+      if (raw.length < 2) return;
+      let t = raw;
+      const stemmed = t.replace(KO_SUFFIX_RE, '');
+      if (stemmed.length >= 2) t = stemmed;
+      if (t.length < 2 || STOPWORDS.has(t)) return;
+      tokens.add(t);
+    });
+    return tokens;
+  }
+
+  function charBigrams(text) {
+    let norm = normalizeText(String(text || '').replace(/\[[^\]]*\]|\([^)]*\)/g, ''));
+    norm = norm.replace(/(무엇일까요|어디일까요|누구일까요|어느것일까요|몇킬로미터일까요|일까요|인가요|입니다|입니까)$/, '');
+    const set = new Set();
+    for (let i = 0; i < norm.length - 1; i++) {
+      set.add(norm.slice(i, i + 2));
+    }
+    return set;
+  }
+
+  function jaccardSim(a, b) {
+    if (!a.size || !b.size) return 0;
+    let inter = 0;
+    a.forEach(x => { if (b.has(x)) inter++; });
+    const union = a.size + b.size - inter;
+    return union ? inter / union : 0;
+  }
+
+  function isDuplicatePair(cand, existing) {
+    if (!cand || !existing) return false;
+    const nc = normalizeText(cand.question);
+    const ne = normalizeText(existing.question);
+    if (!nc || nc === ne) return true;
+
+    const sameCat = cand.category === existing.category;
+    const ac = canonicalAnswer(cand);
+    const ae = canonicalAnswer(existing);
+
+    const ansExact = Boolean(ac && ae && ac === ae);
+    const bothNumeric = Boolean(ac && ae && /^\d+$/.test(ac) && /^\d+$/.test(ae));
+    const ansSub = Boolean(ac && ae && !ansExact && !bothNumeric && Math.min(ac.length, ae.length) >= 2 && (ac.includes(ae) || ae.includes(ac)));
+
+    // 1. Same category + exact canonical answer => duplicate
+    if (sameCat && ansExact) return true;
+
+    const kc = extractKeywords(cand.question);
+    const ke = extractKeywords(existing.question);
+    const kwJac = jaccardSim(kc, ke);
+    let sharedKw = 0;
+    kc.forEach(x => { if (ke.has(x)) sharedKw++; });
+
+    const bc = charBigrams(cand.question);
+    const be = charBigrams(existing.question);
+    const bgJac = jaccardSim(bc, be);
+
+    // 1b. Same category + partial answer match (e.g. 러시아 vs 러시아연방) with topic overlap
+    if (sameCat && ansSub && (kwJac >= 0.22 || bgJac >= 0.25)) return true;
+
+    const ansDiffer = Boolean(ac && ae && !ansExact && !(ansSub && (kwJac >= 0.22 || bgJac >= 0.25)));
+    const ansMatch = ansExact || (ansSub && (kwJac >= 0.22 || bgJac >= 0.25));
+
+    // 2. If both have clearly different non-O/X answers, only reject near-identical phrasing
+    if (ansDiffer) {
+      return bgJac >= 0.72 && kwJac >= 0.70;
+    }
+
+    // 3. O/X or cross-category similarity check
+    if (sameCat) {
+      if (kwJac >= 0.35 || bgJac >= 0.42) return true;
+      if (sharedKw >= 2 && kwJac >= 0.22) return true;
+    } else {
+      if (ansMatch && ac.length >= 3 && sharedKw >= 1) return true;
+      if (kwJac >= 0.50 || bgJac >= 0.52) return true;
+    }
+    return false;
+  }
+
+  function isDuplicateAgainstBank(cand, bankList) {
+    const nc = normalizeText(cand.question);
+    if (state && Array.isArray(state.seenQuestions) && state.seenQuestions.includes(nc)) return true;
+    for (let i = 0; i < bankList.length; i++) {
+      if (isDuplicatePair(cand, bankList[i])) return true;
+    }
+    return false;
+  }
+
+  function cleanDuplicateAiBank(onlyUnseen = false) {
+    if (!state || !Array.isArray(state.aiBank) || !state.aiBank.length) return 0;
+    const seenIdSet = new Set(state.seenIds);
+    const kept = [];
+    const reference = [...BUILTIN_QUESTIONS];
+    let removedCount = 0;
+    const removedIds = new Set();
+
+    state.aiBank.forEach(q => {
+      const isAlreadySeen = seenIdSet.has(q.id);
+      if (onlyUnseen && isAlreadySeen) {
+        kept.push(q);
+        reference.push(q);
+        return;
+      }
+      let isDup = false;
+      for (let i = 0; i < reference.length; i++) {
+        if (isDuplicatePair(q, reference[i])) {
+          isDup = true;
+          break;
+        }
+      }
+      if (isDup) {
+        removedCount += 1;
+        removedIds.add(q.id);
+      } else {
+        kept.push(q);
+        reference.push(q);
+      }
+    });
+
+    if (removedCount > 0) {
+      state.aiBank = kept;
+      state.wrongIds = state.wrongIds.filter(id => !removedIds.has(id));
+      saveState();
+    }
+    return removedCount;
+  }
+
+  function buildCategoryAvoidPrompt(targetCats) {
+    const allQs = getAllQuestions();
+    const lines = [];
+    targetCats.forEach(c => {
+      const catQs = allQs.filter(q => q.category === c.id);
+      if (!catQs.length) return;
+      const summaries = catQs.map(q => {
+        const ans = canonicalAnswer(q);
+        const shortQ = String(q.question || '').replace(/\s+/g, ' ').slice(0, 26);
+        return ans ? `${ans}(${shortQ})` : shortQ;
+      });
+      lines.push(`- ${c.id}(${c.name}) 금지(${catQs.length}개): ${summaries.join(', ')}`);
+    });
+    return lines.join('\n');
+  }
+
+
   function reqForLevel(lv) {
     return Math.min(Math.max(1, lv), 5);
   }
@@ -1732,11 +1948,11 @@
       openModal('outOfQModal');
       return null;
     }
-    // Shuffle & prefer diverse categories close to current level
+    // Shuffle & strongly prefer questions matching the user's current category level
     const scored = pool.map(q => {
       const curLv = state.categories[q.category]?.level || 1;
       const diff = Math.abs((q.level || 1) - curLv);
-      return { q, score: diff + Math.random() * 1.8 };
+      return { q, score: diff * 2.5 + Math.random() * 1.4 };
     }).sort((a, b) => a.score - b.score);
 
     const chosen = [];
@@ -1819,7 +2035,10 @@
 
     updateComboPill();
 
-    $('qCatBadge').textContent = `${cat.icon} ${cat.name} Lv.${catState.level}`;
+    const qLv = Math.min(MAX_LEVEL, Math.max(1, Number(q.level) || 1));
+    $('qCatBadge').textContent = qLv === catState.level
+      ? `${cat.icon} ${cat.name} Lv.${catState.level}`
+      : `${cat.icon} ${cat.name} Lv.${catState.level} (문제 Lv.${qLv})`;
     $('qTypeBadge').textContent = q.type || '객관식';
     $('qReviewTag').style.display = isReviewMode ? 'inline-block' : 'none';
 
@@ -1937,11 +2156,12 @@
   }
 
   function buildFallbackHint(q) {
-    // If 4-option MCQ, eliminate 2 wrong options (50:50)
-    if (Array.isArray(q.options) && q.options.length >= 4) {
+    // If 4-option MCQ (text or visual), eliminate 2 wrong options (50:50)
+    const optList = (Array.isArray(q.visualOptions) && q.visualOptions.length >= 4) ? q.visualOptions : q.options;
+    if (Array.isArray(optList) && optList.length >= 4) {
       const area = $('optionsArea');
       const btns = Array.from(area.querySelectorAll('.opt-btn'));
-      const wrongIndices = q.options.map((_, i) => i).filter(i => i !== q.answerIndex);
+      const wrongIndices = optList.map((_, i) => i).filter(i => i !== q.answerIndex);
       const toElim = wrongIndices.sort(() => Math.random() - 0.5).slice(0, 2);
       toElim.forEach(i => {
         if (btns[i]) {
@@ -2172,50 +2392,56 @@
     aiAbortController = new AbortController();
 
     $('loadingTitle').textContent = '✨ AI가 맞춤 7문제를 출제 중...';
-    $('loadingSub').textContent = '현재 분야별 레벨을 반영하고 중복 문제를 걸러내고 있어요 (최대 20초)';
+    $('loadingSub').textContent = '기존 문제 은행 전체와 중복되지 않게 검사할 준비 중입니다';
     $('loadingOverlay').classList.add('show');
 
+    let tickInterval = null;
     try {
-      const shuffledCats = [...CATEGORIES].sort(() => Math.random() - 0.5).slice(0, 7);
+      // Pick 10 diverse categories (7 primary + 3 backup in case duplicates get filtered)
+      const shuffledCats = [...CATEGORIES].sort(() => Math.random() - 0.5).slice(0, 10);
+      const primaryCatIds = new Set(shuffledCats.slice(0, 7).map(c => c.id));
       const catSpec = shuffledCats.map(c => `${c.id}(${c.name}): Lv.${state.categories[c.id].level}`).join(', ');
-      const avoidList = getAllQuestions().slice(-25).map(q => q.question).join(' | ');
+      const avoidBlock = buildCategoryAvoidPrompt(shuffledCats);
 
-      const prompt = `당신은 10단계 난이도를 조율하는 한국어 일반상식 퀴즈쇼 출제자입니다.
-다음 7개 분야에서 각 1문제씩, 총 7개의 일반상식 퀴즈를 JSON 배열로 출제하세요.
-분야 및 목표 난이도: ${catSpec}
+      const prompt = `당신은 10단계 난이도를 엄격히 조율하는 한국어 일반상식 퀴즈쇼 출제자입니다.
+아래 지정된 10개 분야에서 각 1문제씩, 총 10개의 완전히 새로운 일반상식 퀴즈를 JSON 배열로 출제하세요.
 
-[난이도 기준]
+[출제 분야 및 정확한 목표 난이도]
+${catSpec}
+
+[난이도 기준 - 반드시 해당 분야의 Lv에 맞춰 출제]
 - Lv.1~2: 일상/입문 상식
-- Lv.3~4: 교양/중급 상식
-- Lv.5~6: 중상급/심화 상식
-- Lv.7~8: 고급/전문 교양 상식
-- Lv.9~10: 해당 분야 전문가 수준의 고난도 지식
+- Lv.3~4: 중급 교양 (Lv.1 수준의 뻔한 교과서 상식 절대 금지!)
+- Lv.5~6: 중상급 심화 상식 (헷갈리는 오답 보기 포함, 구체적 개념 요구)
+- Lv.7~8: 고급 전문 교양 (구체적 원리·역사적 맥락·정확한 용어 요구)
+- Lv.9~10: 해당 분야 실제 전문가·연구자 수준의 고난도 지식
 
-[형식 다양화]
-- "객관식", "빈칸 채우기", "O/X 퀴즈", "주관식"을 섞어 출제하세요.
-- "O/X 퀴즈": options를 ["O (맞다)", "X (틀리다)"]로 2개, answerIndex(0 또는 1).
-- "객관식"/"빈칸 채우기": options 4개, answerIndex(0~3).
+[형식(type) 다양화]
+- "객관식"(4지선다), "빈칸 채우기"(4지선다), "O/X 퀴즈"(2지선다), "주관식"을 골고루 섞으세요.
+- "O/X 퀴즈": options는 ["O (맞다)", "X (틀리다)"], answerIndex는 0 또는 1.
+- "객관식"/"빈칸 채우기": options는 4개, answerIndex는 0~3.
 - "주관식": options는 [], 정답 표기 배열 "shortAnswers": ["정답1", "정답2"].
 
-중복 금지 목록: ${avoidList}
+[절대 중복 금지 - 아래 기존 출제된 정답·주제와 겹치거나 말만 바꾼 문제 절대 출제 금지]
+${avoidBlock}
 
-순수 JSON 배열만 출력:
+순수 JSON 배열만 출력하세요:
 [
   {
     "category": "지정된 category id",
-    "level": 5,
+    "level": 4,
     "type": "객관식",
-    "question": "문제",
+    "question": "문제 내용",
     "options": ["보기1", "보기2", "보기3", "보기4"],
     "shortAnswers": [],
     "answerIndex": 0,
-    "explanation": "1~2문장 해설",
-    "hint": "핵심 단서 1문장"
+    "explanation": "1~2문장 유익한 해설",
+    "hint": "정답을 직접 말하지 않고 결정적 단서만 주는 1문장 힌트"
   }
 ]`;
 
       const selectedModel = (storageAvailable && localStorage.getItem(MODEL_STORAGE)) || DEFAULT_MODEL;
-      const tryModels = [selectedModel, 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
+      const tryModels = [selectedModel, 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite']
         .filter((m, i, arr) => arr.indexOf(m) === i);
 
       let res = null;
@@ -2229,14 +2455,24 @@
         }
         const modelId = tryModels[idx];
         usedModel = modelId;
-        $('loadingTitle').textContent = `✨ [${modelId}] 출제 요청 중... (${idx + 1}/${tryModels.length})`;
-        $('loadingSub').textContent = '응답이 지연되면 20초 후 다음 모델로 자동 전환됩니다';
-
+        const isLite = modelId.includes('lite');
+        const timeoutMs = isLite ? 25000 : 45000;
+        const timeoutSec = Math.round(timeoutMs / 1000);
         const t0 = Date.now();
+
+        const updateLoading = () => {
+          const elapsed = Math.floor((Date.now() - t0) / 1000);
+          $('loadingTitle').textContent = `✨ [${modelId}] 출제 중... (${idx + 1}/${tryModels.length})`;
+          $('loadingSub').textContent = `경과 ${elapsed}초 / 최대 ${timeoutSec}초 · 10개 후보 생성 후 엄격한 중복 필터링 적용`;
+        };
+        updateLoading();
+        clearInterval(tickInterval);
+        tickInterval = setInterval(updateLoading, 1000);
+
         const timeoutCtrl = new AbortController();
         const onParentAbort = () => timeoutCtrl.abort();
         aiAbortController.signal.addEventListener('abort', onParentAbort, { once: true });
-        const timerId = setTimeout(() => timeoutCtrl.abort(), 20000);
+        const timerId = setTimeout(() => timeoutCtrl.abort(), timeoutMs);
 
         try {
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
@@ -2256,6 +2492,7 @@
             })
           });
           clearTimeout(timerId);
+          clearInterval(tickInterval);
           const sec = ((Date.now() - t0) / 1000).toFixed(1);
           if (attempt.ok) {
             attemptLogs.push(`✅ <b>${modelId}</b>: 성공 (${sec}초)`);
@@ -2266,18 +2503,21 @@
           let errMsg = errBody.slice(0, 140);
           try {
             const parsedErr = JSON.parse(errBody);
-            if (parsedErr?.error?.message) errMsg = parsedErr.error.message.slice(0, 160);
+            if (parsedErr?.error?.message) errMsg = parsedErr.error.message.slice(0, 180);
           } catch (e) {}
           lastErr = `[${modelId}] HTTP ${attempt.status}: ${errMsg}`;
           attemptLogs.push(`❌ <b>${modelId}</b>: HTTP ${attempt.status} (${sec}초) — ${errMsg}`);
           if (attempt.status === 401 || attempt.status === 403) break;
         } catch (fetchErr) {
           clearTimeout(timerId);
+          clearInterval(tickInterval);
           const sec = ((Date.now() - t0) / 1000).toFixed(1);
           if (aiAbortController.signal.aborted) {
             throw new Error('사용자가 요청을 취소했습니다.');
           }
-          const reason = fetchErr.name === 'AbortError' ? `시간 초과 (${sec}초)` : `네트워크 오류 (${fetchErr.message || 'Failed to fetch'})`;
+          const reason = fetchErr.name === 'AbortError'
+            ? `시간 초과 (${sec}초 / 제한 ${timeoutSec}초)`
+            : `네트워크 오류 (${fetchErr.message || 'Failed to fetch'})`;
           lastErr = `[${modelId}] ${reason}`;
           attemptLogs.push(`❌ <b>${modelId}</b>: ${reason}`);
         }
@@ -2296,30 +2536,30 @@
         throw new Error(lastErr || 'AI 호출에 실패했습니다.');
       }
 
-      $('loadingTitle').textContent = '📦 문제 정리 및 중복 검사 중...';
+      $('loadingTitle').textContent = '🛡️ 전체 은행과 의미·정답 중복 검사 중...';
       const data = await res.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const jsonMatch = rawText.match(/\[[\s\S]*\]/);
       if (!jsonMatch) throw new Error('AI 응답에서 퀴즈 JSON을 찾지 못했습니다.');
 
       const parsed = JSON.parse(jsonMatch[0]);
-      const existingNorms = new Set(getAllQuestions().map(q => normalizeText(q.question)));
-      state.seenQuestions.forEach(s => existingNorms.add(s));
+      const checkBank = [...getAllQuestions()];
+      const freshPrimary = [];
+      const freshBackup = [];
+      let blockedDupCount = 0;
 
-      const fresh = [];
       parsed.forEach((item, idx) => {
         if (!item || !item.question) return;
         const catId = CAT_MAP[item.category] ? item.category : shuffledCats[idx % shuffledCats.length].id;
-        const targetLv = Math.min(MAX_LEVEL, Math.max(1, Number(item.level) || state.categories[catId].level || 1));
-        const norm = normalizeText(item.question);
-        if (existingNorms.has(norm)) return;
-        existingNorms.add(norm);
+        const desiredLv = state.categories[catId]?.level || 1;
+        const targetLv = Math.min(MAX_LEVEL, Math.max(1, Number(item.level) || desiredLv));
 
         const hasShort = Array.isArray(item.shortAnswers) && item.shortAnswers.filter(Boolean).length > 0;
         const hasOpts = Array.isArray(item.options) && item.options.length >= 2;
 
+        let candidate = null;
         if (hasShort && (!hasOpts || item.type === '주관식')) {
-          fresh.push({
+          candidate = {
             id: `ai_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
             category: catId,
             level: targetLv,
@@ -2330,10 +2570,10 @@
             answerIndex: 0,
             explanation: String(item.explanation || 'AI가 출제한 일반상식 문제입니다.'),
             hint: item.hint ? String(item.hint).trim() : ''
-          });
+          };
         } else if (hasOpts) {
           const ansIdx = Math.max(0, Math.min(item.options.length - 1, Number(item.answerIndex) || 0));
-          fresh.push({
+          candidate = {
             id: `ai_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
             category: catId,
             level: targetLv,
@@ -2343,20 +2583,37 @@
             answerIndex: ansIdx,
             explanation: String(item.explanation || 'AI가 출제한 일반상식 문제입니다.'),
             hint: item.hint ? String(item.hint).trim() : ''
-          });
+          };
         }
+
+        if (!candidate) return;
+        if (isDuplicateAgainstBank(candidate, checkBank)) {
+          blockedDupCount += 1;
+          return;
+        }
+        checkBank.push(candidate);
+        if (primaryCatIds.has(catId)) freshPrimary.push(candidate);
+        else freshBackup.push(candidate);
       });
 
-      if (!fresh.length) throw new Error('중복 제거 후 새 문제가 없습니다. 다시 시도해 주세요.');
+      const fresh = [...freshPrimary, ...freshBackup].slice(0, 7);
+      if (!fresh.length) {
+        throw new Error(`생성된 ${parsed.length}개 문제가 모두 기존 문제와 중복되어 차단되었습니다. 다시 시도해 주세요.`);
+      }
 
       state.aiBank.push(...fresh);
       saveState();
       updateHeaderAndStats();
+
       const fellBack = usedModel !== selectedModel;
-      showToast(fellBack
-        ? `✨ [${usedModel}] 생성 완료! (앞선 모델 실패 원인은 ⚙️에서 확인)`
-        : `✨ [${usedModel}] 새 문제 ${fresh.length}개 생성 완료!`);
-      startRound(fresh.slice(0, 7), false);
+      const dupNote = blockedDupCount > 0 ? ` · 🛡️중복 ${blockedDupCount}개 차단` : '';
+      if (fellBack) {
+        const firstFail = (attemptLogs[0] || '').replace(/<[^>]+>/g, '').slice(0, 58);
+        showToast(`⚠️ [${usedModel}] 대체 생성(${fresh.length}개${dupNote}) · 원인: ${firstFail}`);
+      } else {
+        showToast(`✨ [${usedModel}] 새 문제 ${fresh.length}개 생성 완료!${dupNote}`);
+      }
+      startRound(fresh, false);
     } catch (err) {
       console.error(err);
       if (String(err.message).includes('취소했습니다')) {
@@ -2368,6 +2625,7 @@
         openModal('outOfQModal');
       }
     } finally {
+      clearInterval(tickInterval);
       aiAbortController = null;
       $('loadingOverlay').classList.remove('show');
     }
@@ -2400,6 +2658,8 @@
     if (!isQuiz) updateHeaderAndStats();
   }
 
+  const NON_QUIZ_MODEL_RE = /(tts|robotics|nano-banana|image|imagen|veo|lyria|embedding|aqa|audio|live|computer-use)/i;
+
   function syncModelSelectOptions(discoveredList = null) {
     const sel = $('modelSelect');
     if (!sel) return;
@@ -2413,6 +2673,7 @@
     if (!Array.isArray(list) || !list.length) return;
     const existing = new Set(Array.from(sel.options).map(o => o.value));
     list.forEach(m => {
+      if (NON_QUIZ_MODEL_RE.test(m.id)) return;
       if (!existing.has(m.id)) {
         const opt = document.createElement('option');
         opt.value = m.id;
@@ -2428,20 +2689,12 @@
     if (!box) return;
     const parts = [];
 
+    // 1. Custom status / live test result ALWAYS on top
     if (customMsg) {
-      parts.push(`<div>${customMsg}</div>`);
+      parts.push(`<div class="diag-log-panel">${customMsg}</div>`);
     }
 
-    if (Array.isArray(discoveredModels) && discoveredModels.length) {
-      const chips = discoveredModels.map(m =>
-        `<button type="button" class="model-chip" data-pick-model="${m.id}">${m.id}</button>`
-      ).join('');
-      parts.push(`
-        <div class="diag-section-title">✅ 내 키로 호출 가능한 모델 (${discoveredModels.length}개 · 터치하면 선택)</div>
-        <div class="model-chip-wrap">${chips}</div>
-      `);
-    }
-
+    // 2. Last AI attempt log ALWAYS above model chips so it's never hidden!
     if (storageAvailable) {
       try {
         const rawLog = localStorage.getItem(LAST_AI_LOG_STORAGE);
@@ -2449,12 +2702,27 @@
           const parsedLog = JSON.parse(rawLog);
           if (parsedLog && Array.isArray(parsedLog.logs) && parsedLog.logs.length) {
             parts.push(`
-              <div class="diag-section-title" style="margin-top:8px;">📋 최근 AI 호출 진단 로그 (${parsedLog.time || ''})</div>
-              <div>${parsedLog.logs.join('<br/>')}</div>
+              <div class="diag-log-panel">
+                <div class="diag-section-title" style="margin-top:0;">📋 최근 AI 호출 진단 로그 (${parsedLog.time || ''})</div>
+                <div>${parsedLog.logs.join('<br/>')}</div>
+              </div>
             `);
           }
         }
       } catch (e) {}
+    }
+
+    // 3. Quiz-compatible model chips below logs
+    if (Array.isArray(discoveredModels) && discoveredModels.length) {
+      const quizModels = discoveredModels.filter(m => !NON_QUIZ_MODEL_RE.test(m.id));
+      const listToShow = quizModels.length ? quizModels : discoveredModels;
+      const chips = listToShow.map(m =>
+        `<button type="button" class="model-chip" data-pick-model="${m.id}">${m.id}</button>`
+      ).join('');
+      parts.push(`
+        <div class="diag-section-title">✅ 퀴즈 출제용 추천 모델 (${listToShow.length}개 · 터치하면 선택)</div>
+        <div class="model-chip-wrap">${chips}</div>
+      `);
     }
 
     if (parts.length) {
@@ -2464,12 +2732,74 @@
         btn.onclick = () => {
           const mid = btn.getAttribute('data-pick-model');
           if ($('modelSelect')) $('modelSelect').value = mid;
-          showToast(`🤖 모델 선택됨: ${mid} (아래 💾 키 저장을 눌러 적용하세요)`);
+          showToast(`🤖 모델 선택됨: ${mid} (아래 💾 키 저장을 누르세요)`);
         };
       });
     } else {
       box.classList.remove('show');
       box.innerHTML = '';
+    }
+  }
+
+  async function testSelectedModel() {
+    const inputKey = ($('apiKeyInput')?.value || '').trim();
+    const savedKey = storageAvailable ? (localStorage.getItem(API_KEY_STORAGE) || '').trim() : '';
+    const apiKey = inputKey || savedKey;
+    const modelId = $('modelSelect') ? $('modelSelect').value : DEFAULT_MODEL;
+    if (!apiKey) {
+      showToast('먼저 API 키를 입력해 주세요.');
+      return;
+    }
+
+    const btn = $('testModelBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ 테스트 중...';
+    const t0 = Date.now();
+    renderDiagnosticBox(null, `⚡ <b>${modelId}</b>에 짧은 연결 테스트를 보내는 중...`);
+
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 25000);
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'JSON으로 {"ok":true} 만 답하세요.' }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      clearTimeout(tid);
+      const sec = ((Date.now() - t0) / 1000).toFixed(1);
+
+      if (res.ok) {
+        renderDiagnosticBox(null, `<span style="color:#34d399; font-weight:800;">✅ [${modelId}] 정상 응답! (${sec}초)</span><br/>이 모델은 현재 API 키로 문제없이 출제할 수 있습니다.`);
+        showToast(`✅ ${modelId} 테스트 성공 (${sec}초)`);
+      } else {
+        const errText = await res.text();
+        let errMsg = errText.slice(0, 180);
+        try {
+          const j = JSON.parse(errText);
+          if (j?.error?.message) errMsg = j.error.message;
+        } catch (e) {}
+        const hint = res.status === 429
+          ? '<br/><span style="color:#fde68a;">💡 무료 등급 한도(RPM/RPD) 초과 또는 무료 미지원 모델입니다. 다른 모델을 선택해 테스트해 보세요.</span>'
+          : (res.status === 404 ? '<br/><span style="color:#fde68a;">💡 이 키/버전에서 지원되지 않는 모델 ID입니다.</span>' : '');
+        renderDiagnosticBox(null, `<span style="color:#fda4af; font-weight:800;">❌ [${modelId}] 실패 — HTTP ${res.status} (${sec}초)</span><br/>${errMsg}${hint}`);
+        showToast(`❌ ${modelId} 오류 (HTTP ${res.status})`);
+      }
+    } catch (err) {
+      const sec = ((Date.now() - t0) / 1000).toFixed(1);
+      const msg = err.name === 'AbortError' ? `25초 시간 초과 (${sec}초)` : err.message;
+      renderDiagnosticBox(null, `<span style="color:#fda4af; font-weight:800;">❌ [${modelId}] 연결 실패 (${sec}초)</span><br/>${msg}`);
+      showToast('❌ 테스트 연결 실패');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⚡ 선택 모델 바로 테스트';
     }
   }
 
@@ -2483,7 +2813,7 @@
     }
     const btn = $('checkModelsBtn');
     btn.disabled = true;
-    btn.textContent = '⏳ Google API에서 모델 목록 조회 중...';
+    btn.textContent = '⏳ 조회 중...';
     renderDiagnosticBox(null, '🔍 내 API 키로 사용 가능한 모델 목록을 불러오는 중입니다...');
 
     try {
@@ -2524,14 +2854,15 @@
         try { localStorage.setItem(DISCOVERED_MODELS_STORAGE, JSON.stringify(models)); } catch (e) {}
       }
       syncModelSelectOptions(models);
-      renderDiagnosticBox(models, `🎉 총 <b>${models.length}개</b>의 사용 가능 모델을 찾았습니다! 아래 칩을 누르거나 위 드롭다운에서 골라 저장하세요.`);
-      showToast(`✅ 사용 가능 모델 ${models.length}개 조회 완료!`);
+      const quizCount = models.filter(m => !NON_QUIZ_MODEL_RE.test(m.id)).length;
+      renderDiagnosticBox(models, `🎉 퀴즈용 모델 <b>${quizCount}개</b> 조회 완료! (목록에 떠도 무료 등급 한도가 0일 수 있으니, 칩을 고른 뒤 <b>⚡ 선택 모델 바로 테스트</b>로 확인해 보세요.)`);
+      showToast(`✅ 퀴즈용 모델 ${quizCount}개 조회 완료!`);
     } catch (err) {
       renderDiagnosticBox(null, `<span style="color:#fda4af;">❌ 모델 조회 실패: ${err.message}</span>`);
       showToast('❌ 모델 조회에 실패했습니다.');
     } finally {
       btn.disabled = false;
-      btn.textContent = '🔍 내 키로 쓸 수 있는 모델 조회';
+      btn.textContent = '🔍 사용 가능 모델 조회';
     }
   }
 
@@ -2685,7 +3016,18 @@
       bd.onclick = e => { if (e.target === bd) bd.classList.remove('show'); };
     });
 
+    $('testModelBtn').onclick = testSelectedModel;
     $('checkModelsBtn').onclick = fetchAvailableModels;
+    $('dedupeBankBtn').onclick = () => {
+      saveSnapshot();
+      const removed = cleanDuplicateAiBank(false);
+      updateHeaderAndStats();
+      if (removed > 0) {
+        showToast(`🧹 AI 은행에서 중복 문제 ${removed}개를 깔끔하게 정리했습니다!`);
+      } else {
+        showToast('✨ 중복 문제가 발견되지 않았습니다. 깨끗합니다!');
+      }
+    };
     $('toggleKeyVisBtn').onclick = () => {
       const inp = $('apiKeyInput');
       inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -2801,12 +3143,16 @@
       }
     };
 
+    // Auto-clean unseen duplicate AI questions silently on startup
+    const autoCleaned = cleanDuplicateAiBank(true);
     updateHeaderAndStats();
     const initialQs = pickRoundQuestions(false) || pickRoundQuestions(true);
     startRound(initialQs, false);
 
     if (isFirstVisit) {
       showToast('🎉 네온 퀴즈SHOW! 전 분야 Lv.1로 시작합니다!');
+    } else if (autoCleaned > 0) {
+      showToast(`🧹 미풀이 AI 중복 문제 ${autoCleaned}개를 자동 정리했습니다!`);
     }
   }
 
