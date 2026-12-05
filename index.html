@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f1e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="네온 퀴즈SHOW!" />
+  <title>네온 퀴즈SHOW! - 15개 분야 일반상식 레벨업</title>
+  <style>
+    :root {
+      --bg-dark: #070a14;
+      --bg-card: #11182c;
+      --bg-card-2: #161f38;
+      --border: rgba(120, 145, 255, 0.22);
+      --cyan: #22d3ee;
+      --magenta: #f43f8e;
+      --purple: #a855f7;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #fb7185;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: radial-gradient(circle at 15% 10%, #1a103d 0%, #090d1c 45%, #05070f 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 14px 14px 36px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Header */
+    .header-card {
+      background: linear-gradient(145deg, rgba(22, 31, 56, 0.92), rgba(12, 17, 34, 0.95));
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.18), inset 0 1px 0 rgba(255,255,255,0.06);
+      margin-bottom: 12px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple), var(--magenta));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 20px;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(244, 63, 142, 0.55);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #67e8f9, #e879f9, #fb7185);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.2s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.active-key {
+      border-color: rgba(52, 211, 153, 0.6);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.25);
+    }
+
+    .total-lv-pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #c4b5fd;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      white-space: nowrap;
+    }
+
+    .bank-bar {
+      margin-top: 10px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: rgba(7, 10, 20, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      gap: 6px;
+    }
+    .bank-bar .unseen {
+      color: var(--cyan);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 11px;
+      background: rgba(7, 10, 20, 0.6);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .tab-btn {
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.9), rgba(168, 85, 247, 0.9));
+      color: #060913;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      margin-bottom: 11px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(244, 63, 142, 0.16), rgba(168, 85, 247, 0.18));
+      border: 1px solid rgba(244, 63, 142, 0.45);
+      font-size: 12px;
+      line-height: 1.45;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .alert-banner.show { display: flex; }
+    .alert-banner button {
+      background: linear-gradient(90deg, var(--magenta), var(--purple));
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    /* Progress row */
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .combo-pill {
+      display: none;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #f97316, #f43f8e);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.55);
+      animation: popIn 0.25s ease;
+    }
+    .combo-pill.show { display: inline-block; }
+
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--magenta));
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+      transition: width 0.35s ease;
+    }
+
+    /* Quiz Card */
+    .quiz-card {
+      background: linear-gradient(160deg, rgba(21, 30, 54, 0.96), rgba(11, 16, 32, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      margin-bottom: 12px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: #67e8f9;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .type-badge {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .review-tag {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(244, 63, 142, 0.2);
+      border: 1px solid rgba(244, 63, 142, 0.5);
+      color: #fda4af;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* Visual Box */
+    .visual-box {
+      display: none;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #090e1d;
+      border: 1px solid rgba(120, 145, 255, 0.22);
+      margin-bottom: 14px;
+      position: relative;
+      min-height: 175px;
+      align-items: center;
+      justify-content: center;
+    }
+    .visual-box.show { display: flex; }
+    .visual-box img {
+      width: 100%;
+      max-height: 230px;
+      object-fit: cover;
+      display: block;
+    }
+    .visual-box svg {
+      width: 100%;
+      max-height: 205px;
+      display: block;
+    }
+    .visual-caption {
+      position: absolute;
+      bottom: 7px;
+      right: 8px;
+      background: rgba(7, 10, 20, 0.78);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .question-text {
+      font-size: 16.5px;
+      font-weight: 800;
+      line-height: 1.55;
+      color: #f8fafc;
+      margin: 0 0 15px;
+      word-break: keep-all;
+    }
+
+    /* Options */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.16s;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: rgba(34, 211, 238, 0.55);
+      background: rgba(34, 211, 238, 0.09);
+    }
+    .opt-btn:active:not(:disabled) { transform: scale(0.985); }
+    .opt-btn:disabled { cursor: default; }
+
+    .opt-key {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .opt-btn.correct {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: var(--green);
+      color: #ecfdf5;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.28);
+    }
+    .opt-btn.correct .opt-key { background: var(--green); color: #052e16; }
+
+    .opt-btn.wrong {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: var(--red);
+      color: #fff1f2;
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.25);
+    }
+    .opt-btn.wrong .opt-key { background: var(--red); color: #4c0519; }
+
+    /* Short Answer */
+    .short-wrap {
+      display: flex;
+      gap: 8px;
+    }
+    .short-input {
+      flex: 1;
+      padding: 13px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      background: rgba(7, 10, 20, 0.75);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+    }
+    .short-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.3);
+    }
+    .short-submit {
+      padding: 0 18px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #060913;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Feedback box */
+    .feedback-box {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      animation: popIn 0.22s ease;
+    }
+    .feedback-box.show { display: block; }
+    .feedback-box.ok {
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .feedback-box.no {
+      background: rgba(251, 113, 133, 0.12);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+    }
+    .feedback-title {
+      font-size: 14.5px;
+      font-weight: 900;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .lv-change-pill {
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .lv-up { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.55); }
+    .lv-down { background: rgba(251, 113, 133, 0.2); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.5); }
+    .lv-stay { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    .next-btn {
+      display: none;
+      width: 100%;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--magenta));
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+    }
+    .next-btn.show { display: block; }
+
+    /* Bottom Action Bar */
+    .action-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .action-btn {
+      padding: 11px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(22, 31, 56, 0.9);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn.ai-btn {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.26), rgba(244, 63, 142, 0.24));
+      border-color: rgba(232, 121, 249, 0.5);
+      color: #f5d0fe;
+    }
+    .action-btn.wrong-btn {
+      background: rgba(251, 113, 133, 0.13);
+      border-color: rgba(251, 113, 133, 0.4);
+      color: #fecdd3;
+    }
+
+    /* Round Summary */
+    .summary-card {
+      display: none;
+      text-align: center;
+      padding: 22px 16px;
+      background: linear-gradient(160deg, rgba(26, 20, 62, 0.96), rgba(11, 16, 32, 0.98));
+      border: 1px solid rgba(232, 121, 249, 0.45);
+      border-radius: 22px;
+      box-shadow: 0 0 32px rgba(168, 85, 247, 0.3);
+      margin-bottom: 12px;
+      animation: popIn 0.3s ease;
+    }
+    .summary-card.show { display: block; }
+    .summary-emoji { font-size: 54px; margin-bottom: 6px; display: inline-block; animation: bounce 1.2s infinite; }
+    .summary-rank {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--gold), var(--magenta));
+      color: #111827;
+      margin-bottom: 8px;
+    }
+    .summary-score {
+      font-size: 32px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #67e8f9, #f472b6, #fde047);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 4px 0 8px;
+    }
+    .summary-msg {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 0 0 14px;
+      word-break: keep-all;
+    }
+    .summary-changes {
+      text-align: left;
+      background: rgba(7, 10, 20, 0.6);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .summary-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .primary-btn {
+      padding: 13px 10px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #060913;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .secondary-btn {
+      padding: 13px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(232, 121, 249, 0.5);
+      background: rgba(168, 85, 247, 0.18);
+      color: #f5d0fe;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Levels View */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 8px;
+      text-align: center;
+    }
+    .stat-val { font-size: 19px; font-weight: 900; color: var(--cyan); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .bank-card {
+      background: linear-gradient(135deg, rgba(22, 31, 56, 0.95), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .bank-card-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bank-card-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .cat-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+    .cat-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .cat-name { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .cat-lv {
+      font-size: 12px;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.22);
+      color: #e9d5ff;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+    }
+    .cat-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .mini-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      margin-top: 3px;
+      overflow: hidden;
+    }
+    .mini-fill-win { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); border-radius: 999px; }
+    .mini-fill-loss { height: 100%; background: linear-gradient(90deg, #fb923c, var(--red)); border-radius: 999px; }
+
+    /* Backup & Reset Section */
+    .manage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .manage-title { font-size: 13.5px; font-weight: 900; margin-bottom: 8px; }
+    .manage-desc { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+    .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .util-btn {
+      padding: 10px 8px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .util-btn.danger {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.12);
+      color: #fda4af;
+    }
+    .util-btn.undo {
+      width: 100%;
+      margin-bottom: 8px;
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 12, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(160deg, #161f38, #0d1326);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .modal-title { font-size: 16px; font-weight: 900; }
+    .close-x {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .modal-input, .modal-textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(7, 10, 20, 0.8);
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+    }
+    .modal-textarea { min-height: 92px; resize: vertical; word-break: break-all; }
+    .compare-box {
+      margin: 10px 0;
+      padding: 11px;
+      border-radius: 12px;
+      background: rgba(7, 10, 20, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    .warn-box {
+      margin: 8px 0;
+      padding: 10px 11px;
+      border-radius: 11px;
+      background: rgba(251, 113, 133, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      color: #fecdd3;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 2000;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 20, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1500;
+      gap: 14px;
+      text-align: center;
+      padding: 20px;
+    }
+    .loading-overlay.show { display: flex; }
+    .spinner {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 4px solid rgba(34, 211, 238, 0.2);
+      border-top-color: var(--cyan);
+      border-right-color: var(--magenta);
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  </style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Header -->
+  <div class="header-card">
+    <div class="header-top">
+      <div class="brand">
+        <div class="logo-badge">N</div>
+        <div>
+          <div class="brand-title">네온 퀴즈SHOW!</div>
+          <div class="brand-sub">
+            <span>15개 분야</span>
+            <span>·</span>
+            <span id="storageBadge">💾 자동 저장 중</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="soundBtn" title="효과음 켜기/끄기">🔊</button>
+        <button class="icon-btn" id="settingsBtn" title="Gemini API 키 설정">⚙️</button>
+        <div class="total-lv-pill" id="totalLvPill">총 Lv.15</div>
+      </div>
+    </div>
+
+    <div class="bank-bar">
+      <span id="bankStatText">📚 은행 60 + AI 0 = 총 60</span>
+      <span class="unseen" id="unseenStatText">미풀이 60개</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabQuiz">🎯 퀴즈쇼 도전</button>
+      <button class="tab-btn" id="tabLevels">🏆 15개 분야 레벨표</button>
+    </div>
+  </div>
+
+  <!-- Low Bank Banner -->
+  <div class="alert-banner" id="lowBankBanner">
+    <span id="lowBankText">⚡ 남은 미풀이 문제가 얼마 없어요! AI로 새 7문제를 추가해 보세요.</span>
+    <button id="bannerAiBtn">✨ AI 생성</button>
+  </div>
+
+  <!-- QUIZ VIEW -->
+  <div class="view-section active" id="viewQuiz">
+    <div id="quizPlayArea">
+      <div class="progress-header">
+        <span id="roundProgressText">라운드 1 · 1 / 7</span>
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span class="combo-pill" id="comboPill">🔥 2연속!</span>
+          <span id="roundCorrectText" style="color:#67e8f9;">정답 0개</span>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="quiz-card">
+        <div class="meta-row">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="cat-badge" id="qCatBadge">🌍 지리 Lv.1</span>
+            <span class="review-tag" id="qReviewTag" style="display:none;">📝 오답 복습</span>
+          </div>
+          <span class="type-badge" id="qTypeBadge">객관식</span>
+        </div>
+
+        <div class="visual-box" id="visualBox"></div>
+        <p class="question-text" id="questionText">문제를 불러오는 중...</p>
+        <div class="options-list" id="optionsArea"></div>
+
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-title">
+            <span id="feedbackHeadline">정답!</span>
+            <span class="lv-change-pill lv-stay" id="feedbackLvPill">승급 1/2</span>
+          </div>
+          <div id="feedbackDesc"></div>
+        </div>
+
+        <button class="next-btn" id="nextBtn">다음 문제 →</button>
+      </div>
+    </div>
+
+    <!-- Round Summary -->
+    <div class="summary-card" id="summaryCard">
+      <div class="summary-emoji" id="summaryEmoji">👑</div><br/>
+      <div class="summary-rank" id="summaryRank">퀴즈쇼 전설</div>
+      <div class="summary-score" id="summaryScore">7 / 7</div>
+      <p class="summary-msg" id="summaryMsg"></p>
+      <div class="summary-changes" id="summaryChanges"></div>
+      <div class="summary-btns">
+        <button class="primary-btn" id="nextRoundBtn">🚀 다음 7문제</button>
+        <button class="secondary-btn" id="summaryAiBtn">✨ AI 새 라운드</button>
+      </div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="action-bar">
+      <button class="action-btn ai-btn" id="bottomAiBtn">✨ AI 새 문제</button>
+      <button class="action-btn wrong-btn" id="bottomWrongBtn">📝 오답 (0)</button>
+      <button class="action-btn" id="bottomLevelBtn">📊 내 레벨</button>
+    </div>
+  </div>
+
+  <!-- LEVELS VIEW -->
+  <div class="view-section" id="viewLevels">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val" id="statSolved">0</div>
+        <div class="stat-lbl">누적 풀이</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statAcc">0%</div>
+        <div class="stat-lbl">전체 정답률</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statMaxCombo">0</div>
+        <div class="stat-lbl">역대 최고 콤보</div>
+      </div>
+    </div>
+
+    <div class="bank-card">
+      <div class="bank-card-title">
+        <span>📚 내 문제 은행 & 오답 노트</span>
+        <span id="bankCardCount" style="color:var(--cyan); font-size:12px;">총 60문제</span>
+      </div>
+      <div style="font-size:12px; color:#cbd5e1; line-height:1.55;" id="bankCardDesc">
+        내장 60문제 + AI 생성 0문제 · 아직 안 푼 문제 60개 · 복습할 오답 0개
+      </div>
+      <div class="bank-card-btns">
+        <button class="secondary-btn" style="padding:10px 8px; font-size:12.5px;" id="lvAiBtn">✨ AI 7문제 추가</button>
+        <button class="util-btn danger" id="lvWrongBtn">📝 오답 복습 (0)</button>
+      </div>
+    </div>
+
+    <div class="cat-grid" id="catGrid"></div>
+
+    <div class="manage-card">
+      <div class="manage-title">💾 기록 백업 · 복원 · 새 플레이어</div>
+      <div class="manage-desc">
+        승급 규칙: Lv.1(1회) · Lv.2(2회) · Lv.3(3회) · Lv.4(4회) · Lv.5+(최대 5회) 정답 시 승급 / 오답 시 강등.<br/>
+        다른 기기로 옮기거나 캐시 삭제에 대비해 백업 코드나 JSON 파일로 보관하세요. (API 키는 백업에 포함되지 않습니다)
+      </div>
+      <button class="util-btn undo" id="undoSnapshotBtn" style="display:none;">↩️ 직전 상태로 되돌리기 (자동 스냅샷)</button>
+      <div class="btn-grid-2">
+        <button class="util-btn" id="copyBackupBtn">📋 백업 코드 복사</button>
+        <button class="util-btn" id="openRestoreBtn">📥 백업 불러오기</button>
+      </div>
+      <div class="btn-grid-2">
+        <button class="util-btn" id="exportJsonBtn">💾 JSON 파일 저장</button>
+        <button class="util-btn" id="importJsonBtn">📂 JSON 파일 열기</button>
+      </div>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
+      <button class="util-btn danger" style="width:100%;" id="openResetBtn">🆕 모두 Lv.1로 새로 시작</button>
+    </div>
+  </div>
+</div>
+
+<!-- API Key Settings Modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">⚙️ Gemini API 키 설정</div>
+      <button class="close-x" data-close="settingsModal">✕</button>
+    </div>
+    <p style="font-size:12.5px; color:#cbd5e1; line-height:1.55; margin-top:0;">
+      외부 웹(tiiny.host 등)에서 <b>✨ AI 새 문제</b>를 생성하려면 본인의 Gemini API 키를 입력해 주세요. 키는 현재 브라우저에만 안전하게 저장됩니다.
+    </p>
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <input type="password" class="modal-input" id="apiKeyInput" placeholder="AIzaSy... 형태의 Gemini API 키" autocomplete="off" />
+      <button class="util-btn" id="toggleKeyVisBtn" style="white-space:nowrap;">👁️</button>
+    </div>
+    <div id="apiKeyStatus" style="font-size:12px; color:#94a3b8; margin-bottom:12px;"></div>
+    <div class="btn-grid-2">
+      <button class="primary-btn" style="padding:10px;" id="saveApiKeyBtn">💾 키 저장</button>
+      <button class="util-btn danger" id="clearApiKeyBtn">🗑️ 키 삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore Modal -->
+<div class="modal-backdrop" id="restoreModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">📥 백업 코드 불러오기</div>
+      <button class="close-x" data-close="restoreModal">✕</button>
+    </div>
+    <textarea class="modal-textarea" id="restoreInput" placeholder="복사해 둔 백업 코드(또는 JSON 원문)를 붙여넣으세요."></textarea>
+    <div id="restorePreviewArea" style="display:none;">
+      <div class="compare-box" id="restoreCompareText"></div>
+      <div class="warn-box" id="restoreEmptyWarn" style="display:none;">
+        ⚠️ 주의! 불러오려는 백업이 초기 상태(풀이 기록 없음)입니다. 현재 진행 중인 기록을 덮어쓰면 초기화됩니다!
+      </div>
+    </div>
+    <div class="btn-grid-2" style="margin-top:10px;">
+      <button class="util-btn" id="inspectRestoreBtn">🔍 내용 미리보기</button>
+      <button class="primary-btn" style="padding:10px;" id="confirmRestoreBtn" disabled>✅ 복원 적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-backdrop" id="resetModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">🆕 모두 Lv.1로 새로 시작</div>
+      <button class="close-x" data-close="resetModal">✕</button>
+    </div>
+    <p style="font-size:13px; color:#cbd5e1; line-height:1.55; margin-top:0;">
+      15개 분야를 모두 Lv.1로 초기화합니다. 초기화 직전 상태는 자동 스냅샷으로 저장되어 실수해도 되돌릴 수 있습니다.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="primary-btn" id="resetKeepAiBtn">✨ AI 문제 은행 유지하고 Lv.1 시작</button>
+      <button class="util-btn danger" id="resetAllBtn">🔥 AI 은행 포함 전체 완전 초기화</button>
+    </div>
+  </div>
+</div>
+
+<!-- Out of Questions / AI Prompt Modal -->
+<div class="modal-backdrop" id="outOfQModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title" id="outOfQTitle">🎉 미풀이 문제를 거의 다 풀었어요!</div>
+      <button class="close-x" data-close="outOfQModal">✕</button>
+    </div>
+    <p id="outOfQDesc" style="font-size:13px; color:#cbd5e1; line-height:1.55; margin-top:0;">
+      아직 안 푼 문제가 7문제 미만입니다. 현재 레벨에 딱 맞는 새로운 7문제를 AI로 생성해 볼까요?
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="primary-btn" id="outOfQAiBtn">✨ AI로 새 7문제 생성하기</button>
+      <button class="util-btn" id="outOfQKeyBtn">⚙️ Gemini API 키 설정 열기</button>
+      <button class="util-btn" id="outOfQReplayBtn">🔄 기존 은행에서 랜덤 7문제 다시 풀기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div style="font-size:15px; font-weight:900; color:#67e8f9;">✨ AI가 맞춤 7문제를 출제 중...</div>
+  <div style="font-size:12px; color:#94a3b8;">현재 분야별 레벨을 반영하고 중복 문제를 걸러내고 있어요</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'neon_quiz_show_state_v4';
+  const SNAPSHOT_KEY = 'neon_quiz_show_snapshot_v4';
+  const API_KEY_STORAGE = 'neon_quiz_custom_api_key';
+
+  const CATEGORIES = [
+    { id: 'geography',  name: '지리',          icon: '🌍' },
+    { id: 'science',    name: '과학',          icon: '🧪' },
+    { id: 'history',    name: '역사',          icon: '🏛️' },
+    { id: 'art',        name: '예술',          icon: '🎨' },
+    { id: 'daily',      name: '일상/생활',     icon: '🏠' },
+    { id: 'tech',       name: '기술/IT',       icon: '💻' },
+    { id: 'economy',    name: '시사/경제',     icon: '📈' },
+    { id: 'humanities', name: '인문/철학',     icon: '📚' },
+    { id: 'nature',     name: '자연/생태',     icon: '🐾' },
+    { id: 'space',      name: '우주/천문',     icon: '🚀' },
+    { id: 'literature', name: '문학',          icon: '📖' },
+    { id: 'sports',     name: '스포츠',        icon: '⚽' },
+    { id: 'music',      name: '음악',          icon: '🎵' },
+    { id: 'culture',    name: '영화/대중문화', icon: '🎬' },
+    { id: 'food',       name: '음식/요리',     icon: '🍕' }
+  ];
+
+  const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+  // Inline SVG illustrations (fallbacks & custom visual puzzles)
+  const SVGS = {
+    monalisa: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bgM" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b4d3b"/><stop offset="100%" stop-color="#1a1f16"/></linearGradient></defs><rect width="320" height="200" fill="url(#bgM)"/><rect x="85" y="12" width="150" height="176" rx="8" fill="#2b2419" stroke="#d4af37" stroke-width="6"/><path d="M110 185 Q160 130 210 185 Z" fill="#1b1917"/><ellipse cx="160" cy="86" rx="34" ry="44" fill="#18120e"/><ellipse cx="160" cy="88" rx="24" ry="31" fill="#e5c199"/><circle cx="151" cy="83" r="2.6" fill="#2c1d11"/><circle cx="169" cy="83" r="2.6" fill="#2c1d11"/><path d="M150 100 Q160 106 170 99" stroke="#7c4a32" stroke-width="2.2" fill="none" stroke-linecap="round"/><text x="160" y="176" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">르네상스 초상화</text></svg>`,
+    scream: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="skyS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="45%" stop-color="#f97316"/><stop offset="70%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="320" height="200" fill="url(#skyS)"/><path d="M0 35 Q80 15 160 35 T320 30" stroke="#fde047" stroke-width="8" fill="none" opacity="0.75"/><path d="M0 195 L180 95 L230 95 L120 195 Z" fill="#78350f"/><ellipse cx="160" cy="112" rx="18" ry="25" fill="#fde68a"/><ellipse cx="153" cy="108" r="3" fill="#111"/><ellipse cx="167" cy="108" r="3" fill="#111"/><ellipse cx="160" cy="124" rx="5" ry="9" fill="#111"/><path d="M136 125 Q140 105 144 100 M184 125 Q180 105 176 100" stroke="#fde68a" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
+    wave: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#f5e6c8"/><path d="M195 165 L235 122 L275 165 Z" fill="#1e3a8a"/><path d="M225 133 L235 122 L245 133 L238 131 L235 135 L232 131 Z" fill="#fff"/><path d="M0 175 Q65 40 165 65 Q125 85 138 115 Q90 105 70 155 L320 155 L320 200 L0 200 Z" fill="#1d4ed8"/><path d="M120 55 Q150 42 175 64 Q158 75 142 68 Z" fill="#fff"/><circle cx="176" cy="54" r="4" fill="#fff"/><circle cx="186" cy="64" r="3" fill="#fff"/></svg>`,
+    pearl: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#0b0d12"/><path d="M115 190 Q160 135 205 190 Z" fill="#b4833e"/><path d="M128 70 Q160 22 195 72 Q210 110 185 135 Q155 90 128 70 Z" fill="#2563eb"/><path d="M180 78 Q210 112 195 148 L175 126 Z" fill="#eab308"/><ellipse cx="155" cy="96" rx="23" ry="29" fill="#f3d2b3"/><circle cx="147" cy="92" r="2.8" fill="#1f2937"/><circle cx="163" cy="92" r="2.8" fill="#1f2937"/><circle cx="179" cy="112" r="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/></svg>`,
+    eiffel: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="skyE" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="320" height="200" fill="url(#skyE)"/><path d="M160 18 L153 85 L120 185 L140 185 Q160 140 180 185 L200 185 L167 85 Z" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/><rect x="142" y="95" width="36" height="6" fill="#fbbf24"/><rect x="131" y="135" width="58" height="7" fill="#fbbf24"/><rect x="0" y="185" width="320" height="15" fill="#0f172a"/></svg>`,
+    petra: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#7c2d12"/><path d="M0 0 L85 0 L70 200 L0 200 Z" fill="#431407"/><path d="M235 0 L320 0 L320 200 L250 200 Z" fill="#431407"/><rect x="92" y="38" width="136" height="145" fill="#c2410c" stroke="#fed7aa" stroke-width="2"/><polygon points="100,90 160,65 220,90" fill="#9a3412" stroke="#fdba74" stroke-width="2"/><rect x="108" y="95" width="12" height="85" fill="#ea580c"/><rect x="135" y="95" width="12" height="85" fill="#ea580c"/><rect x="173" y="95" width="12" height="85" fill="#ea580c"/><rect x="200" y="95" width="12" height="85" fill="#ea580c"/><rect x="150" y="138" width="20" height="42" fill="#290f05"/></svg>`,
+    saturn: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#050816"/><circle cx="42" cy="35" r="1.5" fill="#fff"/><circle cx="275" cy="40" r="2" fill="#fde047"/><circle cx="255" cy="160" r="1.5" fill="#fff"/><circle cx="65" cy="150" r="1.5" fill="#93c5fd"/><ellipse cx="160" cy="100" rx="115" ry="26" fill="none" stroke="#fcd34d" stroke-width="11" opacity="0.7" transform="rotate(-14 160 100)"/><circle cx="160" cy="100" r="46" fill="#d97706"/><path d="M116 92 Q160 104 204 92 M118 112 Q160 122 202 112" stroke="#fef3c7" stroke-width="5" fill="none" opacity="0.5"/><path d="M52 126 A115 26 -14 0 0 268 74" fill="none" stroke="#fde68a" stroke-width="8" opacity="0.85"/></svg>`,
+    dna: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#081226"/><path d="M40 60 Q100 150 160 100 T280 140" stroke="#22d3ee" stroke-width="6" fill="none"/><path d="M40 140 Q100 50 160 100 T280 60" stroke="#f43f8e" stroke-width="6" fill="none"/><line x1="75" y1="90" x2="75" y2="110" stroke="#fde047" stroke-width="4"/><line x1="115" y1="120" x2="115" y2="80" stroke="#34d399" stroke-width="4"/><line x1="205" y1="80" x2="205" y2="120" stroke="#fde047" stroke-width="4"/><line x1="245" y1="110" x2="245" y2="90" stroke="#34d399" stroke-width="4"/></svg>`,
+    platypus: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#0c4a6e"/><rect x="0" y="135" width="320" height="65" fill="#0369a1"/><ellipse cx="165" cy="122" rx="62" ry="30" fill="#78350f"/><ellipse cx="95" cy="128" rx="34" ry="13" fill="#451a03"/><ellipse cx="235" cy="124" rx="26" ry="11" fill="#334155"/><circle cx="206" cy="112" r="4" fill="#fff"/><circle cx="207" cy="112" r="2" fill="#000"/><path d="M135 148 L125 162 L145 162 Z M195 148 L185 162 L205 162 Z" fill="#334155"/></svg>`,
+    olympic: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#f8fafc"/><circle cx="90" cy="86" r="28" fill="none" stroke="#0284c7" stroke-width="7"/><circle cx="160" cy="86" r="28" fill="none" stroke="#0f172a" stroke-width="7"/><circle cx="230" cy="86" r="28" fill="none" stroke="#dc2626" stroke-width="7"/><circle cx="125" cy="116" r="28" fill="none" stroke="#eab308" stroke-width="7"/><circle cx="195" cy="116" r="28" fill="none" stroke="#16a34a" stroke-width="7"/></svg>`,
+    treble: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#111827"/><g stroke="#475569" stroke-width="2"><line x1="25" y1="60" x2="295" y2="60"/><line x1="25" y1="80" x2="295" y2="80"/><line x1="25" y1="100" x2="295" y2="100"/><line x1="25" y1="120" x2="295" y2="120"/><line x1="25" y1="140" x2="295" y2="140"/></g><text x="160" y="136" text-anchor="middle" font-size="118" fill="#38bdf8">𝄞</text></svg>`,
+    prism: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#070a14"/><line x1="20" y1="120" x2="128" y2="98" stroke="#fff" stroke-width="5"/><polygon points="160,38 106,152 214,152" fill="rgba(148,163,184,0.22)" stroke="#e2e8f0" stroke-width="3"/><line x1="186" y1="95" x2="305" y2="75" stroke="#ef4444" stroke-width="4"/><line x1="188" y1="100" x2="305" y2="92" stroke="#f97316" stroke-width="4"/><line x1="190" y1="105" x2="305" y2="108" stroke="#eab308" stroke-width="4"/><line x1="192" y1="110" x2="305" y2="124" stroke="#22c55e" stroke-width="4"/><line x1="194" y1="115" x2="305" y2="140" stroke="#3b82f6" stroke-width="4"/><line x1="196" y1="120" x2="305" y2="156" stroke="#a855f7" stroke-width="4"/></svg>`
+  };
+
+  // 60 Built-in Questions (4 per each of 15 categories, levels 1~4)
+  const BUILTIN_QUESTIONS = [
+    // 1. 지리 (geography)
+    { id: 'geo1', category: 'geography', level: 1, type: '빈칸 채우기', question: '세계에서 국토 면적이 가장 넓은 나라는 [ ( ) ]입니다.', options: ['캐나다', '러시아', '중국', '미국'], answerIndex: 1, explanation: '러시아의 국토 면적은 약 1,710만 km²로 세계 1위입니다.' },
+    { id: 'geo2', category: 'geography', level: 2, type: '사진 맞히기', question: '붉은 사암 절벽을 깎아 만든 이 고대 도시 유적(페트라)이 있는 나라는?', options: ['이집트', '모로코', '요르단', '그리스'], answerIndex: 2, explanation: '요르단 남부에 위치한 페트라는 세계 신 7대 불가사의 중 하나입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Treasury_petra_crop.jpeg/640px-Treasury_petra_crop.jpeg', svg: 'petra', caption: '고대 암굴 도시 유적' } },
+    { id: 'geo3', category: 'geography', level: 2, type: '사진 맞히기', question: '1889년 파리 만국박람회를 기념해 세워진 이 철탑의 이름은?', options: ['피사의 사탑', '에펠탑', '도쿄 타워', '빅벤'], answerIndex: 1, explanation: '귀스타브 에펠이 설계한 프랑스의 상징 에펠탑입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/480px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg', svg: 'eiffel', caption: '유럽의 대표 랜드마크' } },
+    { id: 'geo4', category: 'geography', level: 3, type: '객관식', question: '아프리카 대륙에서 가장 높은 산(해발 5,895m)은 무엇일까요?', options: ['킬리만자로산', '케냐산', '아틀라스산', '에베레스트산'], answerIndex: 0, explanation: '탄자니아에 위치한 킬리만자로산은 아프리카 최고봉이자 세계 최대 독립 화산입니다.' },
+
+    // 2. 과학 (science)
+    { id: 'sci1', category: 'science', level: 1, type: 'O/X 퀴즈', question: '물은 1기압에서 섭씨 100도에서 끓는다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '표준 대기압(1기압)에서 순수한 물의 끓는점은 100℃입니다.' },
+    { id: 'sci2', category: 'science', level: 2, type: '그림 맞히기', question: '백색광이 프리즘을 통과할 때 여러 색의 빛으로 나뉘는 현상은?', options: ['회절', '분산', '간섭', '편광'], answerIndex: 1, explanation: '빛의 파장에 따라 굴절률이 달라져 무지개색으로 갈라지는 현상을 빛의 분산이라고 합니다.', visual: { svg: 'prism', caption: '프리즘과 빛의 통과' } },
+    { id: 'sci3', category: 'science', level: 2, type: '그림 맞히기', question: '이중나선 구조를 가진 생물의 유전 정보 저장 물질은?', options: ['RNA', 'ATP', 'DNA', '효소'], answerIndex: 2, explanation: 'DNA(디옥시리보핵산)는 왓슨과 크릭이 밝힌 이중나선 구조로 유전 정보를 저장합니다.', visual: { svg: 'dna', caption: '이중나선 분자 구조' } },
+    { id: 'sci4', category: 'science', level: 3, type: '주관식', question: '원소기호 Au로 표기하는 귀금속의 한글 이름은? (한 글자)', shortAnswers: ['금', '황금'], explanation: '라틴어 Aurum(빛나는 새벽)에서 유래한 Au는 금(Gold)입니다.' },
+
+    // 3. 역사 (history)
+    { id: 'his1', category: 'history', level: 1, type: '객관식', question: '고대 이집트에서 파라오의 무덤으로 지어진 사각뿔 모양의 건축물은?', options: ['콜로세움', '피라미드', '파르테논 신전', '지구라트'], answerIndex: 1, explanation: '기자 대피라미드는 고대 세계 7대 불가사의 중 유일하게 현존합니다.' },
+    { id: 'his2', category: 'history', level: 2, type: '빈칸 채우기', question: '조선 세종 대왕 때 훈민정음을 반포한 해는 [ ( ) ]년입니다.', options: ['1392', '1443', '1446', '1592'], answerIndex: 2, explanation: '훈민정음은 1443년에 창제되어 3년 뒤인 1446년에 공식 반포되었습니다.' },
+    { id: 'his3', category: 'history', level: 3, type: '객관식', question: '1789년 바스티유 감옥 습격으로 시작된 유럽의 대사건은?', options: ['영국 명예혁명', '프랑스 대혁명', '러시아 혁명', '산업 혁명'], answerIndex: 1, explanation: '1789년 7월 14일 바스티유 감옥 습격은 프랑스 대혁명의 신호탄이 되었습니다.' },
+    { id: 'his4', category: 'history', level: 4, type: '객관식', question: '고려 시대 금속활자로 인쇄된 현존 세계 최고(最古)의 금속활자본은?', options: ['팔만대장경', '직지심체요절', '삼국사기', '무구정광대다라니경'], answerIndex: 1, explanation: '1377년 청주 흥덕사에서 간행된 직지심체요절은 유네스코 세계기록유산입니다.' },
+
+    // 4. 예술 (art)
+    { id: 'art1', category: 'art', level: 1, type: '사진 맞히기', question: '신비로운 미소로 유명한 이 르네상스 명화 "모나리자"의 화가는?', options: ['미켈란젤로', '레오나르도 다 빈치', '라파엘로', '보티첼리'], answerIndex: 1, explanation: '레오나르도 다 빈치의 대표작으로 현재 프랑스 루브르 박물관에 소장되어 있습니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/480px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg', svg: 'monalisa', caption: '르네상스 대표 초상화' } },
+    { id: 'art2', category: 'art', level: 2, type: '사진 맞히기', question: '붉은 하늘 아래 얼굴을 감싸 쥐고 외치는 이 명화 "절규"의 화가는?', options: ['에드바르 뭉크', '빈센트 반 고흐', '클로드 모네', '파블로 피카소'], answerIndex: 0, explanation: '노르웨이의 표현주의 화가 에드바르 뭉크가 1893년에 그린 대표작입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg/480px-Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg', svg: 'scream', caption: '표현주의 대표작' } },
+    { id: 'art3', category: 'art', level: 2, type: '사진 맞히기', question: '"진주 귀걸이를 한 소녀"를 그린 네덜란드 황금시대의 거장은?', options: ['렘브란트', '요하네스 페르메이르', '피터르 브뤼헐', '루벤스'], answerIndex: 1, explanation: '빛의 화가 요하네스 페르메이르의 작품으로 "북유럽의 모나리자"로 불립니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/480px-1665_Girl_with_a_Pearl_Earring.jpg', svg: 'pearl', caption: '네덜란드 황금시대 명화' } },
+    { id: 'art4', category: 'art', level: 3, type: '사진 맞히기', question: '거대한 파도 너머 후지산이 보이는 일본 우키요에 판화 "가나가와 해변의 높은 파도 아래"의 작가는?', options: ['가쓰시카 호쿠사이', '우타가와 히로시게', '기타가와 우타마로', '구사마 야요이'], answerIndex: 0, explanation: '에도 시대 판화가 가쓰시카 호쿠사이의 연작 "후가쿠 36경" 중 가장 유명한 작품입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/640px-Tsunami_by_hokusai_19th_century.jpg', svg: 'wave', caption: '일본 우키요에 목판화' } },
+
+    // 5. 일상/생활 (daily)
+    { id: 'day1', category: 'daily', level: 1, type: 'O/X 퀴즈', question: '토마토는 식물학적 분류상 채소가 아니라 과일(열매)에 해당한다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '씨앗을 품은 씨방이 자라 열매가 되므로 식물학적으로는 과일입니다.' },
+    { id: 'day2', category: 'daily', level: 2, type: '객관식', question: '식용유에 불이 붙었을 때 가장 안전한 초기 대처 방법은?', options: ['물을 붓는다', '뚜껑을 덮거나 젖은 수건으로 산소를 차단한다', '부채로 바람을 일으킨다', '소주나 알코올을 붓는다'], answerIndex: 1, explanation: '기름 화재에 물을 부으면 폭발적으로 번지므로 뚜껑이나 K급 소화기로 산소를 차단해야 합니다.' },
+    { id: 'day3', category: 'daily', level: 2, type: '빈칸 채우기', question: '가정용 전기 요금 계산의 기본 단위인 1kWh는 1,000W 전력을 [ ( ) ]시간 사용한 양입니다.', options: ['1', '10', '60', '24'], answerIndex: 0, explanation: 'kWh(킬로와트시)는 1kW(1,000W)의 전력을 1시간 동안 사용했을 때의 전력량입니다.' },
+    { id: 'day4', category: 'daily', level: 3, type: '객관식', question: '국제 표준 종이 규격에서 A4 용지 두 장을 나란히 붙이면 어떤 규격이 될까요?', options: ['A2', 'A3', 'A5', 'B4'], answerIndex: 1, explanation: 'A 시리즈는 숫자가 1 작아질수록 면적이 정확히 2배가 됩니다.' },
+
+    // 6. 기술/IT (tech)
+    { id: 'tec1', category: 'tech', level: 1, type: '객관식', question: '웹 주소 앞에 붙는 "HTTPS"에서 마지막 글자 "S"가 뜻하는 영어 단어는?', options: ['Speed', 'System', 'Secure', 'Server'], answerIndex: 2, explanation: 'HTTPS는 데이터를 암호화해 안전하게 주고받는 Secure(보안) 프로토콜입니다.' },
+    { id: 'tec2', category: 'tech', level: 2, type: '빈칸 채우기', question: '컴퓨터에서 정보의 최소 단위인 1바이트(Byte)는 [ ( ) ]비트(bit)로 구성됩니다.', options: ['4', '8', '16', '32'], answerIndex: 1, explanation: '1바이트는 8개의 0 또는 1(비트)로 이루어져 256가지 값을 표현합니다.' },
+    { id: 'tec3', category: 'tech', level: 3, type: '객관식', question: 'URL을 입력했을 때 도메인 이름을 실제 IP 주소로 변환해 주는 인터넷 시스템은?', options: ['DNS', 'VPN', 'HTML', 'SSH'], answerIndex: 0, explanation: 'DNS(Domain Name System)는 인터넷의 전화번호부 역할을 합니다.' },
+    { id: 'tec4', category: 'tech', level: 4, type: 'O/X 퀴즈', question: '오픈소스 운영체제 리눅스(Linux)의 마스코트 캐릭터는 펭귄이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '리눅스의 공식 마스코트는 "턱스(Tux)"라는 이름의 펭귄입니다.' },
+
+    // 7. 시사/경제 (economy)
+    { id: 'eco1', category: 'economy', level: 1, type: '빈칸 채우기', question: '전반적인 물가가 지속적으로 오르고 화폐 가치가 떨어지는 현상을 [ ( ) ]이라고 합니다.', options: ['디플레이션', '인플레이션', '스태그플레이션', '리세션'], answerIndex: 1, explanation: '인플레이션은 시중에 화폐가 많아지거나 비용이 상승해 물가가 전반적으로 오르는 현상입니다.' },
+    { id: 'eco2', category: 'economy', level: 2, type: '객관식', question: '한 나라 안에서 일정 기간 동안 생산된 모든 최종 재화와 서비스의 시장 가치 합계는?', options: ['CPI', 'GDP', 'ROE', 'PER'], answerIndex: 1, explanation: 'GDP(국내총생산)는 국가 경제 규모를 측정하는 가장 대표적인 지표입니다.' },
+    { id: 'eco3', category: 'economy', level: 3, type: '객관식', question: '원/달러 환율이 1,200원에서 1,400원으로 올랐을 때 올바른 표현은?', options: ['원화 가치 상승 (원화 강세)', '원화 가치 하락 (원화 약세)', '달러 가치 하락', '환율 변동 없음'], answerIndex: 1, explanation: '1달러를 사기 위해 더 많은 원화가 필요해졌으므로 원화 가치가 하락(원화 약세)한 것입니다.' },
+    { id: 'eco4', category: 'economy', level: 4, type: '객관식', question: '기업의 주가를 주당순이익(EPS)으로 나눈 값으로, 주식의 고평가·저평가 여부를 가늠하는 지표는?', options: ['PER', 'PBR', 'BPS', 'ROA'], answerIndex: 0, explanation: 'PER(주가수익비율)은 현재 주가가 기업 이익의 몇 배 수준인지 나타냅니다.' },
+
+    // 8. 인문/철학 (humanities)
+    { id: 'hum1', category: 'humanities', level: 1, type: '객관식', question: '"나는 생각한다, 고로 존재한다"라는 명제를 남긴 근대 철학자는?', options: ['소크라테스', '르네 데카르트', '아리스토텔레스', '프리드리히 니체'], answerIndex: 1, explanation: '프랑스 철학자 데카르트가 방법적 회의를 통해 도달한 근대 철학의 출발점입니다.' },
+    { id: 'hum2', category: 'humanities', level: 2, type: '객관식', question: '"최대 다수의 최대 행복"을 도덕의 기본 원리로 내세운 철학 사조는?', options: ['실존주의', '공리주의', '스토아학파', '회의주의'], answerIndex: 1, explanation: '제러미 벤담과 존 스튜어트 밀이 발전시킨 공리주의의 핵심 원칙입니다.' },
+    { id: 'hum3', category: 'humanities', level: 3, type: '빈칸 채우기', question: '유교에서 강조하는 5가지 덕목 "오상(五常)"은 인(仁), 의(義), 예(禮), 지(智) 그리고 [ ( ) ]입니다.', options: ['신(信)', '효(孝)', '충(忠)', '용(勇)'], answerIndex: 0, explanation: '인의예지신(仁義禮智信)은 유교 윤리의 다섯 가지 근본 덕목입니다.' },
+    { id: 'hum4', category: 'humanities', level: 4, type: '객관식', question: '동굴의 비유를 통해 감각의 세계와 참된 이데아의 세계를 구분한 고대 그리스 철학자는?', options: ['플라톤', '에피쿠로스', '탈레스', '헤라클레이토스'], answerIndex: 0, explanation: '플라톤은 저서 "국가"에서 동굴의 비유로 이데아론을 설명했습니다.' },
+
+    // 9. 자연/생태 (nature)
+    { id: 'nat1', category: 'nature', level: 1, type: '그림 맞히기', question: '오리 같은 부리와 물갈퀴를 가졌으며 포유류인데도 알을 낳는 호주 동물은?', options: ['카피바라', '오리너구리', '비버', '수달'], answerIndex: 1, explanation: '오리너구리는 가시두더지와 함께 알을 낳는 단공류 포유류입니다.', visual: { svg: 'platypus', caption: '알을 낳는 독특한 포유류' } },
+    { id: 'nat2', category: 'nature', level: 2, type: 'O/X 퀴즈', question: '지구상에서 가장 큰 동물인 대왕고래(흰긴수염고래)는 어류가 아니라 포유류이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '고래는 폐로 호흡하고 새끼에게 젖을 먹이는 해양 포유류입니다.' },
+    { id: 'nat3', category: 'nature', level: 2, type: '객관식', question: '식물이 햇빛을 이용해 이산화탄소와 물로부터 양분과 산소를 만드는 작용은?', options: ['증산 작용', '광합성', '삼투 현상', '발효'], answerIndex: 1, explanation: '식물의 엽록체에서 일어나는 광합성은 지구 생태계 에너지의 근원입니다.' },
+    { id: 'nat4', category: 'nature', level: 3, type: '객관식', question: '문어에게 심장은 모두 몇 개 있을까요?', options: ['1개', '2개', '3개', '4개'], answerIndex: 2, explanation: '문어는 온몸에 피를 보내는 심장 1개와 아가미에 피를 보내는 심장 2개, 총 3개를 가집니다.' },
+
+    // 10. 우주/천문 (space)
+    { id: 'spa1', category: 'space', level: 1, type: '그림 맞히기', question: '얼음과 암석으로 이루어진 크고 뚜렷한 고리를 가진 태양계 행성은?', options: ['목성', '토성', '화성', '금성'], answerIndex: 1, explanation: '토성은 태양계에서 두 번째로 큰 행성이며 아름다운 고리로 유명합니다.', visual: { svg: 'saturn', caption: '뚜렷한 고리를 가진 행성' } },
+    { id: 'spa2', category: 'space', level: 2, type: '객관식', question: '태양계 행성 중 태양에서 가장 가까운 행성은 무엇일까요?', options: ['금성', '수성', '화성', '지구'], answerIndex: 1, explanation: '수성은 태양에 가장 가까이 공전하며 대기가 거의 없어 낮밤의 온도 차가 매우 큽니다.' },
+    { id: 'spa3', category: 'space', level: 3, type: '빈칸 채우기', question: '천문학에서 "광년(Light-year)"은 시간이 아니라 빛이 1년 동안 이동하는 [ ( ) ]의 단위입니다.', options: ['속도', '질량', '거리', '밝기'], answerIndex: 2, explanation: '1광년은 약 9조 4,600억 km에 해당하는 천문학적 거리 단위입니다.' },
+    { id: 'spa4', category: 'space', level: 4, type: '객관식', question: '1969년 아폴로 11호를 타고 인류 최초로 달 표면을 밟은 우주비행사는?', options: ['유리 가가린', '닐 암스트롱', '버즈 올드린', '마이클 콜린스'], answerIndex: 1, explanation: '닐 암스트롱은 1969년 7월 20일 달에 첫발을 내디뎠습니다.' },
+
+    // 11. 문학 (literature)
+    { id: 'lit1', category: 'literature', level: 1, type: '객관식', question: '"가장 중요한 것은 눈에 보이지 않아"라는 명대사가 나오는 생텍쥐페리의 소설은?', options: ['어린 왕자', '노인과 바다', '데미안', '변신'], answerIndex: 0, explanation: '앙투안 드 생텍쥐페리의 "어린 왕자"에서 여우가 어린 왕자에게 남긴 말입니다.' },
+    { id: 'lit2', category: 'literature', level: 2, type: '객관식', question: '셰익스피어의 4대 비극에 포함되지 않는 작품은 무엇일까요?', options: ['햄릿', '오셀로', '로미오와 줄리엣', '맥베스'], answerIndex: 2, explanation: '셰익스피어 4대 비극은 햄릿, 오셀로, 리어왕, 맥베스입니다.' },
+    { id: 'lit3', category: 'literature', level: 2, type: '빈칸 채우기', question: '윤동주 시인의 "서시" 첫 구절: "죽는 날까지 하늘을 우러러 한 점 [ ( ) ]이 없기를"', options: ['그리움', '부끄럼', '외로움', '두려움'], answerIndex: 1, explanation: '"한 점 부끄럼이 없기를, 잎새에 이는 바람에도 나는 괴로워했다"로 이어집니다.' },
+    { id: 'lit4', category: 'literature', level: 3, type: '객관식', question: '빅 브라더가 모든 시민을 감시하는 디스토피아 소설 "1984"의 작가는?', options: ['올더스 헉슬리', '조지 오웰', '레이 브래드버리', '프란츠 카프카'], answerIndex: 1, explanation: '영국 작가 조지 오웰이 전체주의의 위험을 경고하며 쓴 대표작입니다.' },
+
+    // 12. 스포츠 (sports)
+    { id: 'spo1', category: 'sports', level: 1, type: '그림 맞히기', question: '다섯 대륙의 화합을 상징하는 올림픽 오륜기의 다섯 가지 색깔에 포함되지 않는 색은?', options: ['파랑', '초록', '보라', '노랑'], answerIndex: 2, explanation: '오륜기는 파랑, 노랑, 검정, 초록, 빨강의 5가지 색으로 이루어져 있습니다.', visual: { svg: 'olympic', caption: '국제 종합 스포츠 대회 상징' } },
+    { id: 'spo2', category: 'sports', level: 2, type: '빈칸 채우기', question: '정규 마라톤 풀코스의 공식 거리는 [ ( ) ]km입니다.', options: ['40.0', '42.195', '45.5', '50.0'], answerIndex: 1, explanation: '1908년 런던 올림픽에서 윈저성부터 경기장까지 거리를 기준으로 42.195km가 정착되었습니다.' },
+    { id: 'spo3', category: 'sports', level: 2, type: '객관식', question: '야구에서 한 타자가 한 경기에 1루타·2루타·3루타·홈런을 모두 치는 진기록은?', options: ['퍼펙트 게임', '사이클링 히트', '그랜드 슬램', '트리플 크라운'], answerIndex: 1, explanation: '안타의 4종류를 한 경기에서 모두 기록하면 사이클링 히트(Hit for the cycle)라고 합니다.' },
+    { id: 'spo4', category: 'sports', level: 3, type: 'O/X 퀴즈', question: '축구 경기에서 골키퍼를 포함한 한 팀의 정규 선발 출전 인원은 11명이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '축구는 골키퍼 1명과 필드 플레이어 10명, 총 11명이 한 팀으로 출전합니다.' },
+
+    // 13. 음악 (music)
+    { id: 'mus1', category: 'music', level: 1, type: '그림 맞히기', question: '오선지 맨 앞에 그려져 높은 음역대의 기준을 나타내는 이 음악 기호는?', options: ['낮은음자리표', '높은음자리표', '도돌이표', '올림표'], answerIndex: 1, explanation: '둘째 줄을 "솔(G)"로 지정하는 높은음자리표(G음자리표)입니다.', visual: { svg: 'treble', caption: '오선지 위의 기본 기호' } },
+    { id: 'mus2', category: 'music', level: 2, type: '객관식', question: '청력을 잃은 뒤에도 교향곡 제9번 "합창"을 완성한 독일의 위대한 작곡가는?', options: ['모차르트', '베토벤', '바흐', '쇼팽'], answerIndex: 1, explanation: '루트비히 판 베토벤은 완전히 청력을 상실한 상태에서 불멸의 교향곡 9번을 작곡했습니다.' },
+    { id: 'mus3', category: 'music', level: 2, type: '객관식', question: '표준 그랜드 피아노의 전체 건반(흰 건반 + 검은 건반) 개수는 몇 개일까요?', options: ['64개', '76개', '88개', '100개'], answerIndex: 2, explanation: '표준 피아노는 흰 건반 52개와 검은 건반 36개, 총 88개의 건반으로 구성됩니다.' },
+    { id: 'mus4', category: 'music', level: 3, type: '객관식', question: '음악 악보에서 "점점 세게(크게)" 연주하라는 뜻의 이탈리아어 기호는?', options: ['피아노(p)', '크레셴도(cresc.)', '스타카토', '아다지오'], answerIndex: 1, explanation: '크레셴도(Crescendo)는 소리를 점차 크게 연주하라는 셈여림표입니다.' },
+
+    // 14. 영화/대중문화 (culture)
+    { id: 'cul1', category: 'culture', level: 1, type: '객관식', question: '2020년 비영어권 영화 최초로 미국 아카데미(오스카) 작품상을 수상한 한국 영화는?', options: ['올드보이', '기생충', '미나리', '부산행'], answerIndex: 1, explanation: '봉준호 감독의 "기생충"은 작품상·감독상·각본상·국제장편영화상 4관왕을 차지했습니다.' },
+    { id: 'cul2', category: 'culture', level: 2, type: '객관식', question: '스튜디오 지브리의 애니메이션 "센과 치히로의 행방불명"을 연출한 감독은?', options: ['신카이 마코토', '미야자키 하야오', '호소다 마모루', '안노 히데아키'], answerIndex: 1, explanation: '일본 애니메이션의 거장 미야자키 하야오 감독의 대표작으로 아카데미 장편애니메이션상을 받았습니다.' },
+    { id: 'cul3', category: 'culture', level: 2, type: '빈칸 채우기', question: '세계 3대 국제 영화제는 칸 영화제, 베네치아 영화제, 그리고 [ ( ) ] 영화제입니다.', options: ['베를린', '토론토', '선댄스', '부산'], answerIndex: 0, explanation: '프랑스 칸, 이탈리아 베네치아, 독일 베를린 영화제가 세계 3대 영화제로 꼽힙니다.' },
+    { id: 'cul4', category: 'culture', level: 3, type: '주관식', question: '넷플릭스 한국 드라마 "오징어 게임"에서 주인공 성기훈의 참가 번호는? (숫자 3자리)', shortAnswers: ['456', '456번'], explanation: '주인공 성기훈은 마지막 참가자인 456번으로 게임에 참여합니다.' },
+
+    // 15. 음식/요리 (food)
+    { id: 'foo1', category: 'food', level: 1, type: 'O/X 퀴즈', question: '이탈리아 "마르게리타 피자"의 세 가지 핵심 재료(토마토, 모차렐라, 바질)는 이탈리아 국기의 세 색을 상징한다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '빨강(토마토), 하양(모차렐라), 초록(바질)이 이탈리아 국기를 상징합니다.' },
+    { id: 'foo2', category: 'food', level: 2, type: '객관식', question: '일본의 대표 발효 식품 "미소(된장)"와 한국의 된장 모두 주재료로 사용하는 작물은?', options: ['쌀', '보리', '콩(대두)', '옥수수'], answerIndex: 2, explanation: '콩을 삶아 발효시켜 만드는 대표적인 동아시아 발효 장류입니다.' },
+    { id: 'foo3', category: 'food', level: 2, type: '객관식', question: '에스프레소에 뜨거운 물을 부어 희석해 마시는 커피 음료는?', options: ['카푸치노', '아메리카노', '마키아토', '플랫화이트'], answerIndex: 1, explanation: '아메리카노는 에스프레소 샷에 뜨거운 물을 더해 부드럽게 마시는 커피입니다.' },
+    { id: 'foo4', category: 'food', level: 3, type: '객관식', question: '세계 3대 진미(트러플, 캐비아, 푸아그라) 중 "땅속의 다이아몬드"라 불리는 식재료는?', options: ['캐비아', '트러플(송로버섯)', '푸아그라', '사프란'], answerIndex: 1, explanation: '참나무 뿌리 근처 땅속에서 자라는 트러플은 특유의 진한 향으로 유명합니다.' }
+  ];
+
+  // Runtime state
+  let storageAvailable = true;
+  let state = null;
+  let currentRound = [];
+  let currentIdx = 0;
+  let roundCorrect = 0;
+  let currentCombo = 0;
+  let isReviewMode = false;
+  let roundEvents = [];
+  let parsedRestoreCandidate = null;
+  let audioCtx = null;
+
+  // Helpers
+  const $ = id => document.getElementById(id);
+
+  function createFreshState(keepAiBank = null) {
+    const categories = {};
+    CATEGORIES.forEach(c => {
+      categories[c.id] = { level: 1, wins: 0, losses: 0, totalCorrect: 0, totalAttempt: 0 };
+    });
+    return {
+      roundNumber: 1,
+      seenIds: [],
+      seenQuestions: [],
+      aiBank: Array.isArray(keepAiBank) ? keepAiBank : [],
+      wrongIds: [],
+      maxCombo: 0,
+      soundEnabled: true,
+      categories
+    };
+  }
+
+  function normalizeText(str) {
+    return String(str || '').toLowerCase().replace(/[\s.,?!'"()\[\]{}·\-_:;]/g, '');
+  }
+
+  function reqForLevel(lv) {
+    return Math.min(Math.max(1, lv), 5);
+  }
+
+  function checkStorage() {
+    try {
+      const k = '__neon_test__';
+      localStorage.setItem(k, '1');
+      localStorage.removeItem(k);
+      storageAvailable = true;
+    } catch (e) {
+      storageAvailable = false;
+    }
+    $('storageBadge').textContent = storageAvailable ? '💾 자동 저장 중' : '⚠️ 임시 저장 모드';
+    if (!storageAvailable) $('storageBadge').style.color = '#fbbf24';
+  }
+
+  function saveState() {
+    if (!storageAvailable) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      storageAvailable = false;
+      $('storageBadge').textContent = '⚠️ 저장 공간 부족';
+    }
+  }
+
+  function saveSnapshot() {
+    if (!storageAvailable || !state) return;
+    try {
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(state));
+      updateUndoButton();
+    } catch (e) {}
+  }
+
+  function updateUndoButton() {
+    if (!storageAvailable) return;
+    const snap = localStorage.getItem(SNAPSHOT_KEY);
+    $('undoSnapshotBtn').style.display = snap ? 'block' : 'none';
+  }
+
+  function sanitizeState(raw) {
+    const base = createFreshState();
+    if (!raw || typeof raw !== 'object') return base;
+    base.roundNumber = Number(raw.roundNumber) >= 1 ? Math.floor(Number(raw.roundNumber)) : 1;
+    base.seenIds = Array.isArray(raw.seenIds) ? [...new Set(raw.seenIds.map(String))] : [];
+    base.seenQuestions = Array.isArray(raw.seenQuestions) ? [...new Set(raw.seenQuestions.map(String))] : [];
+    base.aiBank = Array.isArray(raw.aiBank) ? raw.aiBank.filter(q => q && q.id && q.question && CAT_MAP[q.category]) : [];
+    base.wrongIds = Array.isArray(raw.wrongIds) ? [...new Set(raw.wrongIds.map(String))] : [];
+    base.maxCombo = Number(raw.maxCombo) >= 0 ? Math.floor(Number(raw.maxCombo)) : 0;
+    base.soundEnabled = raw.soundEnabled !== false;
+    if (raw.categories && typeof raw.categories === 'object') {
+      CATEGORIES.forEach(c => {
+        const sc = raw.categories[c.id];
+        if (sc && typeof sc === 'object') {
+          base.categories[c.id] = {
+            level: Math.max(1, Math.floor(Number(sc.level) || 1)),
+            wins: Math.max(0, Math.floor(Number(sc.wins) || 0)),
+            losses: Math.max(0, Math.floor(Number(sc.losses) || 0)),
+            totalCorrect: Math.max(0, Math.floor(Number(sc.totalCorrect) || 0)),
+            totalAttempt: Math.max(0, Math.floor(Number(sc.totalAttempt) || 0))
+          };
+        }
+      });
+    }
+    return base;
+  }
+
+  // UTF-8 safe Base64 encode/decode
+  function encodeBackup(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+
+  function decodeBackup(str) {
+    const trimmed = String(str || '').trim();
+    if (!trimmed) throw new Error('빈 입력');
+    if (trimmed.startsWith('{')) {
+      return sanitizeState(JSON.parse(trimmed));
+    }
+    const bin = atob(trimmed);
+    const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+    try {
+      const json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      return sanitizeState(JSON.parse(json));
+    } catch (e) {
+      // Legacy fallback
+      return sanitizeState(JSON.parse(decodeURIComponent(escape(bin))));
+    }
+  }
+
+  function summarizeState(st) {
+    const totalLv = CATEGORIES.reduce((s, c) => s + (st.categories[c.id]?.level || 1), 0);
+    const totalSolved = CATEGORIES.reduce((s, c) => s + (st.categories[c.id]?.totalAttempt || 0), 0);
+    const totalCorrect = CATEGORIES.reduce((s, c) => s + (st.categories[c.id]?.totalCorrect || 0), 0);
+    const aiCount = (st.aiBank || []).length;
+    return { totalLv, totalSolved, totalCorrect, aiCount };
+  }
+
+  // Toast
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // Sound Engine (Web Audio API)
+  function playTone(freqs, dur = 0.12, type = 'sine', gainVal = 0.12) {
+    if (!state || !state.soundEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      freqs.forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f, now + i * 0.08);
+        g.gain.setValueAtTime(gainVal, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + dur);
+      });
+    } catch (e) {}
+  }
+  const sfxCorrect = () => playTone([523.25, 659.25, 783.99], 0.14, 'triangle', 0.13);
+  const sfxWrong = () => playTone([240, 185], 0.18, 'sawtooth', 0.08);
+  const sfxLevelUp = () => playTone([523.25, 659.25, 783.99, 1046.5], 0.18, 'triangle', 0.15);
+  const sfxJackpot = () => playTone([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.24, 'triangle', 0.16);
+
+  // Confetti
+  function fireConfetti(count = 110) {
+    const canvas = $('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ['#22d3ee', '#f43f8e', '#a855f7', '#fbbf24', '#34d399', '#ffffff'];
+    const parts = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 140,
+      w: 6 + Math.random() * 6,
+      h: 4 + Math.random() * 5,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2.5 + Math.random() * 4.5,
+      rot: Math.random() * 360,
+      vr: (Math.random() - 0.5) * 10,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+    let frames = 0;
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      parts.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      frames++;
+      if (frames < 150) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Question Bank Helpers
+  function getAllQuestions() {
+    return [...BUILTIN_QUESTIONS, ...state.aiBank];
+  }
+
+  function getUnseenQuestions() {
+    const seenIdSet = new Set(state.seenIds);
+    const seenQSet = new Set(state.seenQuestions);
+    return getAllQuestions().filter(q => !seenIdSet.has(q.id) && !seenQSet.has(normalizeText(q.question)));
+  }
+
+  function updateHeaderAndStats() {
+    const s = summarizeState(state);
+    const totalBank = BUILTIN_QUESTIONS.length + state.aiBank.length;
+    const unseenCount = getUnseenQuestions().length;
+
+    $('totalLvPill').textContent = `총 Lv.${s.totalLv}`;
+    $('bankStatText').textContent = `📚 은행 ${BUILTIN_QUESTIONS.length} + AI ${state.aiBank.length} = 총 ${totalBank}`;
+    $('unseenStatText').textContent = `미풀이 ${unseenCount}개`;
+    $('soundBtn').textContent = state.soundEnabled ? '🔊' : '🔇';
+
+    const hasKey = !!(storageAvailable && localStorage.getItem(API_KEY_STORAGE));
+    $('settingsBtn').classList.toggle('active-key', hasKey);
+
+    $('bottomWrongBtn').textContent = `📝 오답 (${state.wrongIds.length})`;
+    $('lvWrongBtn').textContent = `📝 오답 복습 (${state.wrongIds.length})`;
+
+    // Low bank banner
+    if (unseenCount <= 14) {
+      $('lowBankText').textContent = unseenCount === 0
+        ? '🔥 미풀이 문제를 모두 정복했어요! AI로 새 7문제를 생성해 보세요.'
+        : `⚡ 남은 미풀이 문제가 ${unseenCount}개뿐이에요! AI로 새 문제를 추가해 보세요.`;
+      $('lowBankBanner').classList.add('show');
+    } else {
+      $('lowBankBanner').classList.remove('show');
+    }
+
+    // Levels view stats
+    $('statSolved').textContent = s.totalSolved;
+    $('statAcc').textContent = s.totalSolved ? `${Math.round((s.totalCorrect / s.totalSolved) * 100)}%` : '0%';
+    $('statMaxCombo').textContent = state.maxCombo;
+    $('bankCardCount').textContent = `총 ${totalBank}문제`;
+    $('bankCardDesc').textContent = `내장 ${BUILTIN_QUESTIONS.length}문제 + AI 생성 ${state.aiBank.length}문제 · 미풀이 ${unseenCount}개 · 복습할 오답 ${state.wrongIds.length}개`;
+
+    renderCategoryGrid();
+    updateUndoButton();
+  }
+
+  function renderCategoryGrid() {
+    const grid = $('catGrid');
+    grid.innerHTML = '';
+    CATEGORIES.forEach(cat => {
+      const st = state.categories[cat.id];
+      const req = reqForLevel(st.level);
+      const winPct = Math.min(100, Math.round((st.wins / req) * 100));
+      const lossPct = st.level === 1 ? 0 : Math.min(100, Math.round((st.losses / req) * 100));
+      const acc = st.totalAttempt ? `${Math.round((st.totalCorrect / st.totalAttempt) * 100)}%` : '-';
+
+      const row = document.createElement('div');
+      row.className = 'cat-row';
+      row.innerHTML = `
+        <div class="cat-row-top">
+          <div class="cat-name"><span>${cat.icon}</span><span>${cat.name}</span><span style="font-size:11px; color:var(--muted); font-weight:600;">(정답률 ${acc})</span></div>
+          <span class="cat-lv">Lv.${st.level}</span>
+        </div>
+        <div class="cat-bars">
+          <div>
+            <div>승급 ${st.wins} / ${req}</div>
+            <div class="mini-track"><div class="mini-fill-win" style="width:${winPct}%"></div></div>
+          </div>
+          <div>
+            <div>${st.level === 1 ? '강등 없음 (최저 Lv)' : `강등 ${st.losses} / ${req}`}</div>
+            <div class="mini-track"><div class="mini-fill-loss" style="width:${lossPct}%"></div></div>
+          </div>
+        </div>
+      `;
+      grid.appendChild(row);
+    });
+  }
+
+  // Start a round
+  function pickRoundQuestions(allowReplay = false) {
+    let pool = allowReplay ? [...getAllQuestions()] : getUnseenQuestions();
+    if (!allowReplay && pool.length < 7) {
+      $('outOfQTitle').textContent = pool.length === 0 ? '🎉 은행의 모든 문제를 정복했어요!' : `⚡ 미풀이 문제가 ${pool.length}개 남았어요!`;
+      $('outOfQDesc').textContent = '현재 레벨에 딱 맞는 새 7문제를 AI로 생성해 문제 은행에 추가할까요?';
+      openModal('outOfQModal');
+      return null;
+    }
+    // Shuffle & prefer diverse categories close to current level
+    const scored = pool.map(q => {
+      const curLv = state.categories[q.category]?.level || 1;
+      const diff = Math.abs((q.level || 1) - curLv);
+      return { q, score: diff + Math.random() * 1.8 };
+    }).sort((a, b) => a.score - b.score);
+
+    const chosen = [];
+    const usedCats = new Set();
+    for (const item of scored) {
+      if (chosen.length >= 7) break;
+      if (!usedCats.has(item.q.category)) {
+        chosen.push(item.q);
+        usedCats.add(item.q.category);
+      }
+    }
+    for (const item of scored) {
+      if (chosen.length >= 7) break;
+      if (!chosen.includes(item.q)) chosen.push(item.q);
+    }
+    return chosen;
+  }
+
+  function startRound(questions, review = false) {
+    if (!questions || !questions.length) return;
+    currentRound = questions;
+    currentIdx = 0;
+    roundCorrect = 0;
+    currentCombo = 0;
+    isReviewMode = review;
+    roundEvents = [];
+
+    $('summaryCard').classList.remove('show');
+    $('quizPlayArea').style.display = 'block';
+    switchTab('quiz');
+    renderCurrentQuestion();
+  }
+
+  function renderVisual(q) {
+    const box = $('visualBox');
+    box.innerHTML = '';
+    if (!q.visual || (!q.visual.img && !q.visual.svg)) {
+      box.classList.remove('show');
+      return;
+    }
+    box.classList.add('show');
+    const fallbackSvg = q.visual.svg && SVGS[q.visual.svg] ? SVGS[q.visual.svg] : '';
+    const capHtml = q.visual.caption ? `<div class="visual-caption">${q.visual.caption}</div>` : '';
+
+    if (q.visual.img) {
+      const img = document.createElement('img');
+      img.src = q.visual.img;
+      img.alt = q.visual.caption || '퀴즈 시각자료';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => {
+        if (fallbackSvg) {
+          box.innerHTML = fallbackSvg + capHtml;
+        } else {
+          box.classList.remove('show');
+        }
+      };
+      box.appendChild(img);
+      if (q.visual.caption) {
+        const cap = document.createElement('div');
+        cap.className = 'visual-caption';
+        cap.textContent = q.visual.caption;
+        box.appendChild(cap);
+      }
+    } else if (fallbackSvg) {
+      box.innerHTML = fallbackSvg + capHtml;
+    }
+  }
+
+  function renderCurrentQuestion() {
+    const q = currentRound[currentIdx];
+    const cat = CAT_MAP[q.category] || CATEGORIES[0];
+    const catState = state.categories[cat.id];
+
+    $('roundProgressText').textContent = isReviewMode
+      ? `오답 복습 · ${currentIdx + 1} / ${currentRound.length}`
+      : `라운드 ${state.roundNumber} · ${currentIdx + 1} / ${currentRound.length}`;
+    $('roundCorrectText').textContent = `정답 ${roundCorrect}개`;
+    $('progressFill').style.width = `${Math.round(((currentIdx) / currentRound.length) * 100)}%`;
+
+    updateComboPill();
+
+    $('qCatBadge').textContent = `${cat.icon} ${cat.name} Lv.${catState.level}`;
+    $('qTypeBadge').textContent = q.type || '객관식';
+    $('qReviewTag').style.display = isReviewMode ? 'inline-block' : 'none';
+
+    renderVisual(q);
+    $('questionText').textContent = q.question;
+
+    $('feedbackBox').className = 'feedback-box';
+    $('nextBtn').classList.remove('show');
+
+    const area = $('optionsArea');
+    area.innerHTML = '';
+
+    if (Array.isArray(q.shortAnswers) && q.shortAnswers.length > 0 && (!q.options || q.options.length === 0)) {
+      const wrap = document.createElement('div');
+      wrap.className = 'short-wrap';
+      wrap.innerHTML = `
+        <input type="text" class="short-input" id="shortInput" placeholder="정답을 입력하세요..." autocomplete="off" />
+        <button class="short-submit" id="shortSubmit">제출</button>
+      `;
+      area.appendChild(wrap);
+      const inp = $('shortInput');
+      const btn = $('shortSubmit');
+      const submitShort = () => {
+        if (!inp.value.trim()) return;
+        inp.disabled = true;
+        btn.disabled = true;
+        const userNorm = normalizeText(inp.value);
+        const isOk = q.shortAnswers.some(a => normalizeText(a) === userNorm);
+        handleAnswer(isOk, q.shortAnswers[0]);
+      };
+      btn.onclick = submitShort;
+      inp.onkeydown = e => { if (e.key === 'Enter') submitShort(); };
+      setTimeout(() => inp.focus(), 120);
+    } else {
+      const labels = q.options.length === 2 ? ['O', 'X'] : ['1', '2', '3', '4'];
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.innerHTML = `<span class="opt-key">${labels[idx] || (idx + 1)}</span><span>${optText}</span>`;
+        btn.onclick = () => {
+          const allBtns = area.querySelectorAll('.opt-btn');
+          allBtns.forEach(b => b.disabled = true);
+          const isOk = idx === q.answerIndex;
+          if (isOk) {
+            btn.classList.add('correct');
+          } else {
+            btn.classList.add('wrong');
+            if (allBtns[q.answerIndex]) allBtns[q.answerIndex].classList.add('correct');
+          }
+          handleAnswer(isOk, q.options[q.answerIndex]);
+        };
+        area.appendChild(btn);
+      });
+    }
+  }
+
+  function updateComboPill() {
+    const pill = $('comboPill');
+    if (currentCombo >= 2) {
+      let label = `🔥 ${currentCombo}연속!`;
+      if (currentCombo === 3) label = '⚡ 3콤보!';
+      else if (currentCombo === 4) label = '🚀 4콤보 질주!';
+      else if (currentCombo === 5) label = '🌟 5연속 미쳤다!';
+      else if (currentCombo === 6) label = '💎 6연속 초고수!';
+      else if (currentCombo >= 7) label = `👑 ${currentCombo}연속 올킬!`;
+      pill.textContent = label;
+      pill.classList.add('show');
+    } else {
+      pill.classList.remove('show');
+    }
+  }
+
+  function handleAnswer(isCorrect, correctAnswerText) {
+    const q = currentRound[currentIdx];
+    const cat = CAT_MAP[q.category] || CATEGORIES[0];
+    const cs = state.categories[cat.id];
+
+    // Mark seen permanently
+    if (!state.seenIds.includes(q.id)) state.seenIds.push(q.id);
+    const normQ = normalizeText(q.question);
+    if (!state.seenQuestions.includes(normQ)) state.seenQuestions.push(normQ);
+
+    cs.totalAttempt += 1;
+    let lvPillText = '';
+    let lvPillClass = 'lv-stay';
+
+    if (isCorrect) {
+      roundCorrect += 1;
+      currentCombo += 1;
+      if (currentCombo > state.maxCombo) state.maxCombo = currentCombo;
+      cs.totalCorrect += 1;
+
+      if (isReviewMode) {
+        const wIdx = state.wrongIds.indexOf(q.id);
+        if (wIdx !== -1) state.wrongIds.splice(wIdx, 1);
+        lvPillText = '오답 탈출 🎉';
+        lvPillClass = 'lv-up';
+        sfxLevelUp();
+        roundEvents.push(`✅ ${cat.icon} ${cat.name}: 오답 복습 성공 (오답 노트 졸업!)`);
+      } else {
+        cs.wins += 1;
+        const req = reqForLevel(cs.level);
+        if (cs.wins >= req) {
+          cs.level += 1;
+          cs.wins = 0;
+          cs.losses = 0;
+          lvPillText = `🎉 Lv.${cs.level} 승급!`;
+          lvPillClass = 'lv-up';
+          sfxLevelUp();
+          roundEvents.push(`🆙 ${cat.icon} ${cat.name}: Lv.${cs.level - 1} → <b>Lv.${cs.level} 승급!</b>`);
+        } else {
+          lvPillText = `승급 ${cs.wins}/${req}`;
+          sfxCorrect();
+        }
+      }
+    } else {
+      currentCombo = 0;
+      if (!state.wrongIds.includes(q.id)) state.wrongIds.push(q.id);
+      sfxWrong();
+
+      if (isReviewMode) {
+        lvPillText = '오답 유지 📌';
+        lvPillClass = 'lv-down';
+      } else if (cs.level > 1) {
+        cs.losses += 1;
+        const req = reqForLevel(cs.level);
+        if (cs.losses >= req) {
+          cs.level -= 1;
+          cs.wins = 0;
+          cs.losses = 0;
+          lvPillText = `⬇️ Lv.${cs.level} 강등`;
+          lvPillClass = 'lv-down';
+          roundEvents.push(`🔻 ${cat.icon} ${cat.name}: Lv.${cs.level + 1} → Lv.${cs.level} 강등`);
+        } else {
+          lvPillText = `강등 주의 ${cs.losses}/${req}`;
+          lvPillClass = 'lv-down';
+        }
+      } else {
+        lvPillText = 'Lv.1 유지';
+      }
+    }
+
+    saveState();
+    updateHeaderAndStats();
+    updateComboPill();
+    $('roundCorrectText').textContent = `정답 ${roundCorrect}개`;
+    $('progressFill').style.width = `${Math.round(((currentIdx + 1) / currentRound.length) * 100)}%`;
+
+    const fb = $('feedbackBox');
+    fb.className = `feedback-box show ${isCorrect ? 'ok' : 'no'}`;
+    $('feedbackHeadline').textContent = isCorrect
+      ? (currentCombo >= 3 ? `🔥 정답! ${currentCombo}연속 콤보!` : '✨ 정답입니다!')
+      : `😅 아쉽네요! 정답: ${correctAnswerText}`;
+    $('feedbackLvPill').textContent = lvPillText;
+    $('feedbackLvPill').className = `lv-change-pill ${lvPillClass}`;
+    $('feedbackDesc').textContent = q.explanation || '';
+
+    const nextBtn = $('nextBtn');
+    nextBtn.textContent = currentIdx + 1 < currentRound.length ? '다음 문제 →' : '🎊 라운드 결과 보기';
+    nextBtn.classList.add('show');
+  }
+
+  function showRoundSummary() {
+    $('quizPlayArea').style.display = 'none';
+    const card = $('summaryCard');
+    card.classList.add('show');
+
+    const total = currentRound.length;
+    const ratio = total ? roundCorrect / total : 0;
+
+    let emoji = '👏', rank = '상식 탐험가', msgs = [];
+    if (roundCorrect === total && total >= 5) {
+      emoji = '👑';
+      rank = '네온 퀴즈SHOW 전설의 올킬!';
+      msgs = [
+        '와... 진짜 소름 돋았습니다!! 전 문제 올킬이라니, 걸어 다니는 백과사전이 따로 없네요! 스튜디오 조명 다 터집니다!! 🎆',
+        '미쳤습니다!! 한 문제도 안 틀리고 완벽 클리어! 오늘 밤 네온 퀴즈SHOW 명예의 전당에 바로 등극하셨어요! 🏆'
+      ];
+      sfxJackpot();
+      fireConfetti(140);
+    } else if (ratio >= 0.8) {
+      emoji = '🔥';
+      rank = '초고수 브레인';
+      msgs = [
+        '거의 만점급 실력이에요! 상식의 폭이 어마어마하시네요. 다음 라운드에선 올킬 각입니다! ⚡',
+        '대단합니다! 웬만한 퀴즈쇼 본선 진출자 수준이에요. 이 기세 그대로 쭉 올려보시죠! 🚀'
+      ];
+      sfxLevelUp();
+      fireConfetti(70);
+    } else if (ratio >= 0.55) {
+      emoji = '😎';
+      rank = '균형 잡힌 만능 상식러';
+      msgs = [
+        '아주 훌륭하게 선방하셨어요! 절반 이상 깔끔하게 맞히셨네요. 틀린 것만 오답 복습하면 완벽해집니다! ✨',
+        '센스 있게 잘 푸셨어요! 레벨이 쑥쑥 오르고 있습니다. 한 판 더 가볼까요? 🎯'
+      ];
+    } else if (ratio >= 0.25) {
+      emoji = '🤗';
+      rank = '성장 중인 도전자';
+      msgs = [
+        '이번 라운드 문제가 꽤 까다로웠죠? 괜찮아요! 오늘 새로 알게 된 상식들이 전부 내 무기가 됩니다 💪',
+        '에이, 워밍업 한 판 하신 거죠! 오답 노트에 차곡차곡 쌓아뒀으니 다음 판엔 훨씬 쉬울 거예요 😊'
+      ];
+    } else {
+      emoji = '🫂';
+      rank = '용감한 개척자';
+      msgs = [
+        '으악, 이번 판은 난이도 운이 너무 안 따랐어요! 토닥토닥... 그래도 끝까지 포기 안 하신 게 최고예요! ☕',
+        '괜찮아요! 원래 퀴즈는 틀리면서 배울 때 기억에 제일 오래 남는 법이거든요. 기분 전환 겸 다음 판 바로 설욕해 봐요! 🔥'
+      ];
+    }
+
+    $('summaryEmoji').textContent = emoji;
+    $('summaryRank').textContent = isReviewMode ? '📝 오답 복습 완료' : rank;
+    $('summaryScore').textContent = `${roundCorrect} / ${total}`;
+    $('summaryMsg').textContent = msgs[Math.floor(Math.random() * msgs.length)];
+
+    $('summaryChanges').innerHTML = roundEvents.length
+      ? roundEvents.join('<br/>')
+      : '이번 라운드에서는 레벨 변동이 없었어요. 꾸준히 풀면 금방 승급합니다!';
+
+    if (!isReviewMode) {
+      state.roundNumber += 1;
+      saveState();
+    }
+    updateHeaderAndStats();
+  }
+
+  // AI Round Generation (Gemini API)
+  async function generateAIRound() {
+    const apiKey = storageAvailable ? (localStorage.getItem(API_KEY_STORAGE) || '').trim() : '';
+    if (!apiKey) {
+      showToast('⚙️ 먼저 설정에서 Gemini API 키를 입력해 주세요!');
+      openModal('settingsModal');
+      return;
+    }
+
+    $('loadingOverlay').classList.add('show');
+    try {
+      // Pick 7 diverse categories
+      const shuffledCats = [...CATEGORIES].sort(() => Math.random() - 0.5).slice(0, 7);
+      const catSpec = shuffledCats.map(c => `${c.id}(${c.name}): Lv.${state.categories[c.id].level}`).join(', ');
+      const avoidList = getAllQuestions().slice(-40).map(q => q.question).join(' | ');
+
+      const prompt = `당신은 한국어 일반상식 퀴즈쇼 출제자입니다.
+다음 7개 분야에서 각 1문제씩, 총 7개의 새롭고 흥미로운 일반상식 퀴즈를 JSON 배열로 출제하세요.
+분야 및 목표 난이도: ${catSpec}
+난이도 기준: Lv.1(매우 쉬움), Lv.2(보통), Lv.3(약간 어려움), Lv.4+(심화 상식).
+형식(type)은 "객관식", "빈칸 채우기", "O/X 퀴즈"를 골고루 섞으세요. (O/X 퀴즈는 options를 ["O (맞다)", "X (틀리다)"]로 2개, 나머지는 options 4개).
+아래 이미 출제된 문제와 절대 중복되지 않게 만드세요:
+${avoidList}
+
+반드시 아래 스키마의 순수 JSON 배열만 출력하세요:
+[
+  {
+    "category": "지정된 category id 문자열",
+    "level": 1,
+    "type": "객관식",
+    "question": "문제 내용",
+    "options": ["보기1", "보기2", "보기3", "보기4"],
+    "answerIndex": 0,
+    "explanation": "간결하고 유익한 1~2문장 해설"
+  }
+]`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.9,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(`API 오류 (${res.status}): ${errBody.slice(0, 120)}`);
+      }
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) throw new Error('AI 응답에서 퀴즈 JSON을 찾지 못했습니다.');
+
+      const parsed = JSON.parse(jsonMatch[0]);
+      const existingNorms = new Set(getAllQuestions().map(q => normalizeText(q.question)));
+      state.seenQuestions.forEach(s => existingNorms.add(s));
+
+      const fresh = [];
+      parsed.forEach((item, idx) => {
+        if (!item || !item.question || !Array.isArray(item.options) || item.options.length < 2) return;
+        const catId = CAT_MAP[item.category] ? item.category : shuffledCats[idx % shuffledCats.length].id;
+        const norm = normalizeText(item.question);
+        if (existingNorms.has(norm)) return;
+        existingNorms.add(norm);
+        const ansIdx = Math.max(0, Math.min(item.options.length - 1, Number(item.answerIndex) || 0));
+        fresh.push({
+          id: `ai_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          category: catId,
+          level: Number(item.level) || state.categories[catId].level,
+          type: item.type || '객관식',
+          question: String(item.question).trim(),
+          options: item.options.map(String),
+          answerIndex: ansIdx,
+          explanation: String(item.explanation || 'AI가 출제한 일반상식 문제입니다.')
+        });
+      });
+
+      if (!fresh.length) throw new Error('중복 제거 후 새 문제가 없습니다. 다시 시도해 주세요.');
+
+      state.aiBank.push(...fresh);
+      saveState();
+      updateHeaderAndStats();
+      showToast(`✨ AI 새 문제 ${fresh.length}개가 은행에 영구 저장되었습니다!`);
+      startRound(fresh.slice(0, 7), false);
+    } catch (err) {
+      console.error(err);
+      showToast('❌ AI 생성 실패! API 키를 확인해 주세요.');
+      $('outOfQTitle').textContent = '⚠️ AI 문제 생성에 실패했어요';
+      $('outOfQDesc').textContent = `오류 내용: ${err.message}\nAPI 키가 올바른지 설정에서 확인해 보세요.`;
+      openModal('outOfQModal');
+    } finally {
+      $('loadingOverlay').classList.remove('show');
+    }
+  }
+
+  function startWrongReview() {
+    if (!state.wrongIds.length) {
+      showToast('🎉 복습할 오답이 없어요! 완벽합니다.');
+      return;
+    }
+    const map = Object.fromEntries(getAllQuestions().map(q => [q.id, q]));
+    const list = state.wrongIds.map(id => map[id]).filter(Boolean).slice(0, 7);
+    if (!list.length) {
+      state.wrongIds = [];
+      saveState();
+      updateHeaderAndStats();
+      showToast('복습할 오답이 없습니다.');
+      return;
+    }
+    startRound(list, true);
+  }
+
+  // Tabs & Modals
+  function switchTab(tab) {
+    const isQuiz = tab === 'quiz';
+    $('tabQuiz').classList.toggle('active', isQuiz);
+    $('tabLevels').classList.toggle('active', !isQuiz);
+    $('viewQuiz').classList.toggle('active', isQuiz);
+    $('viewLevels').classList.toggle('active', !isQuiz);
+    if (!isQuiz) updateHeaderAndStats();
+  }
+
+  function openModal(id) {
+    $(id).classList.add('show');
+    if (id === 'settingsModal') {
+      const k = storageAvailable ? (localStorage.getItem(API_KEY_STORAGE) || '') : '';
+      $('apiKeyInput').value = k;
+      $('apiKeyInput').type = 'password';
+      $('apiKeyStatus').textContent = k ? '✅ 현재 브라우저에 API 키가 저장되어 있습니다.' : 'ℹ️ 저장된 API 키가 없습니다.';
+    }
+    if (id === 'restoreModal') {
+      $('restoreInput').value = '';
+      $('restorePreviewArea').style.display = 'none';
+      $('confirmRestoreBtn').disabled = true;
+      parsedRestoreCandidate = null;
+    }
+  }
+
+  function closeModal(id) { $(id).classList.remove('show'); }
+
+  // Backup / Restore handlers
+  function copyBackupCode() {
+    const code = encodeBackup(state);
+    const s = summarizeState(state);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code)
+        .then(() => showToast(`📋 백업 복사 완료! (총 Lv.${s.totalLv} · 풀이 ${s.totalSolved}문제)`))
+        .catch(() => prompt('아래 백업 코드를 복사하세요:', code));
+    } else {
+      prompt('아래 백업 코드를 복사하세요:', code);
+    }
+  }
+
+  function inspectRestoreCode(rawText) {
+    try {
+      const candidate = decodeBackup(rawText);
+      parsedRestoreCandidate = candidate;
+      const cur = summarizeState(state);
+      const inc = summarizeState(candidate);
+
+      $('restoreCompareText').innerHTML = `
+        <b>[현재 기록]</b> 총 Lv.${cur.totalLv} · 풀이 ${cur.totalSolved}문제 · AI 은행 ${cur.aiCount}개<br/>
+        <b>[불러올 기록]</b> <span style="color:#67e8f9;">총 Lv.${inc.totalLv} · 풀이 ${inc.totalSolved}문제 · AI 은행 ${inc.aiCount}개</span>
+      `;
+      $('restoreEmptyWarn').style.display = (cur.totalSolved > 0 && inc.totalSolved === 0 && inc.totalLv <= 15) ? 'block' : 'none';
+      $('restorePreviewArea').style.display = 'block';
+      $('confirmRestoreBtn').disabled = false;
+    } catch (e) {
+      parsedRestoreCandidate = null;
+      $('restorePreviewArea').style.display = 'none';
+      $('confirmRestoreBtn').disabled = true;
+      showToast('❌ 올바른 백업 코드(또는 JSON)가 아닙니다.');
+    }
+  }
+
+  function applyRestore() {
+    if (!parsedRestoreCandidate) return;
+    saveSnapshot();
+    state = parsedRestoreCandidate;
+    saveState();
+    updateHeaderAndStats();
+    closeModal('restoreModal');
+    const s = summarizeState(state);
+    showToast(`✅ 복원 완료! (총 Lv.${s.totalLv} · 풀이 ${s.totalSolved}문제)`);
+    const nextQ = pickRoundQuestions(false);
+    if (nextQ) startRound(nextQ, false);
+  }
+
+  function exportJsonFile() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dt = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `neon-quiz-backup-${dt}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('💾 JSON 백업 파일을 저장했습니다.');
+  }
+
+  // Initialization
+  function init() {
+    checkStorage();
+
+    // Handle ?fresh=1 safely and immediately strip it from URL
+    const params = new URLSearchParams(window.location.search);
+    const isFreshParam = params.get('fresh') === '1';
+    if (isFreshParam) {
+      try {
+        const cleanUrl = window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch (e) {}
+    }
+
+    let isFirstVisit = false;
+    if (isFreshParam) {
+      state = createFreshState();
+      saveState();
+      isFirstVisit = true;
+    } else if (storageAvailable) {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { state = sanitizeState(JSON.parse(saved)); }
+        catch (e) { state = createFreshState(); isFirstVisit = true; }
+      } else {
+        state = createFreshState();
+        saveState();
+        isFirstVisit = true;
+      }
+    } else {
+      state = createFreshState();
+      isFirstVisit = true;
+    }
+
+    // Bind events
+    $('tabQuiz').onclick = () => switchTab('quiz');
+    $('tabLevels').onclick = () => switchTab('levels');
+    $('bottomLevelBtn').onclick = () => switchTab('levels');
+    $('soundBtn').onclick = () => {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateHeaderAndStats();
+      showToast(state.soundEnabled ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐');
+    };
+    $('settingsBtn').onclick = () => openModal('settingsModal');
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.onclick = () => closeModal(btn.getAttribute('data-close'));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.onclick = e => { if (e.target === bd) bd.classList.remove('show'); };
+    });
+
+    $('toggleKeyVisBtn').onclick = () => {
+      const inp = $('apiKeyInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+    $('saveApiKeyBtn').onclick = () => {
+      const val = $('apiKeyInput').value.trim();
+      if (!val) { showToast('API 키를 입력해 주세요.'); return; }
+      if (storageAvailable) localStorage.setItem(API_KEY_STORAGE, val);
+      updateHeaderAndStats();
+      closeModal('settingsModal');
+      showToast('✅ Gemini API 키가 저장되었습니다!');
+    };
+    $('clearApiKeyBtn').onclick = () => {
+      if (storageAvailable) localStorage.removeItem(API_KEY_STORAGE);
+      $('apiKeyInput').value = '';
+      updateHeaderAndStats();
+      showToast('🗑️ API 키를 삭제했습니다.');
+    };
+
+    $('nextBtn').onclick = () => {
+      if (currentIdx + 1 < currentRound.length) {
+        currentIdx += 1;
+        renderCurrentQuestion();
+      } else {
+        showRoundSummary();
+      }
+    };
+
+    $('nextRoundBtn').onclick = () => {
+      const qs = pickRoundQuestions(false);
+      if (qs) startRound(qs, false);
+    };
+
+    $('bannerAiBtn').onclick = generateAIRound;
+    $('bottomAiBtn').onclick = generateAIRound;
+    $('summaryAiBtn').onclick = generateAIRound;
+    $('lvAiBtn').onclick = generateAIRound;
+    $('outOfQAiBtn').onclick = () => { closeModal('outOfQModal'); generateAIRound(); };
+    $('outOfQKeyBtn').onclick = () => { closeModal('outOfQModal'); openModal('settingsModal'); };
+    $('outOfQReplayBtn').onclick = () => {
+      closeModal('outOfQModal');
+      const qs = pickRoundQuestions(true);
+      if (qs) startRound(qs, false);
+    };
+
+    $('bottomWrongBtn').onclick = startWrongReview;
+    $('lvWrongBtn').onclick = startWrongReview;
+
+    $('copyBackupBtn').onclick = copyBackupCode;
+    $('openRestoreBtn').onclick = () => openModal('restoreModal');
+    $('inspectRestoreBtn').onclick = () => inspectRestoreCode($('restoreInput').value);
+    $('confirmRestoreBtn').onclick = applyRestore;
+    $('exportJsonBtn').onclick = exportJsonFile;
+    $('importJsonBtn').onclick = () => $('jsonFileInput').click();
+    $('jsonFileInput').onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        openModal('restoreModal');
+        $('restoreInput').value = ev.target.result;
+        inspectRestoreCode(ev.target.result);
+      };
+      reader.readAsText(file, 'utf-8');
+      e.target.value = '';
+    };
+
+    $('openResetBtn').onclick = () => openModal('resetModal');
+    $('resetKeepAiBtn').onclick = () => {
+      saveSnapshot();
+      state = createFreshState(state.aiBank);
+      saveState();
+      updateHeaderAndStats();
+      closeModal('resetModal');
+      showToast('🆕 AI 은행 유지 · 전 분야 Lv.1로 초기화 완료!');
+      const qs = pickRoundQuestions(false);
+      if (qs) startRound(qs, false);
+    };
+    $('resetAllBtn').onclick = () => {
+      saveSnapshot();
+      state = createFreshState([]);
+      saveState();
+      updateHeaderAndStats();
+      closeModal('resetModal');
+      showToast('🆕 전체 완전 초기화 완료! Lv.1부터 시작합니다.');
+      const qs = pickRoundQuestions(false);
+      if (qs) startRound(qs, false);
+    };
+    $('undoSnapshotBtn').onclick = () => {
+      if (!storageAvailable) return;
+      const snap = localStorage.getItem(SNAPSHOT_KEY);
+      if (!snap) return;
+      try {
+        state = sanitizeState(JSON.parse(snap));
+        localStorage.removeItem(SNAPSHOT_KEY);
+        saveState();
+        updateHeaderAndStats();
+        showToast('↩️ 직전 상태로 완벽하게 되돌렸습니다!');
+      } catch (e) {
+        showToast('스냅샷 복원에 실패했습니다.');
+      }
+    };
+
+    updateHeaderAndStats();
+    const initialQs = pickRoundQuestions(false) || pickRoundQuestions(true);
+    startRound(initialQs, false);
+
+    if (isFirstVisit) {
+      showToast('🎉 네온 퀴즈SHOW! 전 분야 Lv.1로 시작합니다!');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
