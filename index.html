@@ -262,10 +262,56 @@
       font-weight: 800;
       line-height: 1.3;
     }
+    .cat-lv.tier-beginner {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+    .cat-lv.tier-inter {
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    .cat-lv.tier-upper {
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      border-color: rgba(34, 211, 238, 0.48);
+    }
+    .cat-lv.tier-adv {
+      background: rgba(168, 85, 247, 0.22);
+      color: #e9d5ff;
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+    .cat-lv.tier-master {
+      background: rgba(244, 63, 142, 0.22);
+      color: #fda4af;
+      border-color: rgba(244, 63, 142, 0.55);
+    }
     .cat-lv.max-lv {
       background: linear-gradient(90deg, rgba(251, 191, 36, 0.25), rgba(244, 63, 142, 0.25));
       color: #fde68a;
       border-color: rgba(251, 191, 36, 0.65);
+    }
+    .tier-legend {
+      background: rgba(17, 24, 44, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tier-legend-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: #e2e8f0;
+      font-size: 12px;
     }
 
     .bank-bar {
@@ -1170,6 +1216,16 @@
       <button class="util-btn" id="dedupeBankBtn" style="width:100%; margin-top:8px; border-color:rgba(34,211,238,0.4); color:#67e8f9;">🧹 AI 은행 중복 문제 검사 & 정리</button>
     </div>
 
+    <div class="tier-legend" id="tierLegend">
+      <div class="tier-legend-top">
+        <span>🎖️ 내 종합 등급</span>
+        <span id="overallTierText" style="color:#67e8f9;">평균 Lv.1.0 · 초급</span>
+      </div>
+      <div style="color:var(--muted);">
+        Lv.1~2 초급 · Lv.3~4 중급 · Lv.5~6 중상급 · Lv.7~8 고급 · Lv.9 최고급 · Lv.10 전문가
+      </div>
+    </div>
+
     <div class="cat-grid" id="catGrid"></div>
 
     <div class="manage-card">
@@ -1681,6 +1737,26 @@
     return Math.min(Math.max(1, lv), 5);
   }
 
+  function getLevelTier(lv) {
+    const n = Math.min(MAX_LEVEL, Math.max(1, Number(lv) || 1));
+    if (n >= 10) return { label: '전문가', cls: 'max-lv' };
+    if (n >= 9)  return { label: '최고급', cls: 'tier-master' };
+    if (n >= 7)  return { label: '고급',   cls: 'tier-adv' };
+    if (n >= 5)  return { label: '중상급', cls: 'tier-upper' };
+    if (n >= 3)  return { label: '중급',   cls: 'tier-inter' };
+    return { label: '초급', cls: 'tier-beginner' };
+  }
+
+  function getOverallTier(totalLv) {
+    const avg = totalLv / CATEGORIES.length;
+    if (avg >= 9.8) return { label: '전문가', avgText: avg.toFixed(1) };
+    if (avg >= 9.0) return { label: '최고급', avgText: avg.toFixed(1) };
+    if (avg >= 7.0) return { label: '고급',   avgText: avg.toFixed(1) };
+    if (avg >= 5.0) return { label: '중상급', avgText: avg.toFixed(1) };
+    if (avg >= 3.0) return { label: '중급',   avgText: avg.toFixed(1) };
+    return { label: '초급', avgText: avg.toFixed(1) };
+  }
+
   function checkStorage() {
     try {
       const k = '__neon_test__';
@@ -1873,7 +1949,11 @@
     const totalBank = BUILTIN_QUESTIONS.length + state.aiBank.length;
     const unseenCount = getUnseenQuestions().length;
 
-    $('totalLvPill').textContent = `총 Lv.${s.totalLv}`;
+    const overallTier = getOverallTier(s.totalLv);
+    $('totalLvPill').textContent = `총 Lv.${s.totalLv} · ${overallTier.label}`;
+    if ($('overallTierText')) {
+      $('overallTierText').textContent = `평균 Lv.${overallTier.avgText} · ${overallTier.label}`;
+    }
     $('coinPill').textContent = `🪙 ${state.coins}`;
     $('bankStatText').textContent = `📚 은행 ${BUILTIN_QUESTIONS.length} + AI ${state.aiBank.length} = 총 ${totalBank}`;
     $('unseenStatText').textContent = `미풀이 ${unseenCount}개`;
@@ -1917,6 +1997,7 @@
       const acc = st.totalAttempt ? `${Math.round((st.totalCorrect / st.totalAttempt) * 100)}%` : '-';
 
       const isMax = st.level >= MAX_LEVEL;
+      const tier = getLevelTier(st.level);
       const winHtml = isMax
         ? `<div style="color:#fde68a; font-weight:800;">🏆 전문가 만렙 (승급 없음)</div><div class="mini-track"><div class="mini-fill-win" style="width:100%"></div></div>`
         : `<div>승급 ${st.wins} / ${req}</div><div class="mini-track"><div class="mini-fill-win" style="width:${winPct}%"></div></div>`;
@@ -1925,7 +2006,7 @@
       row.innerHTML = `
         <div class="cat-row-top">
           <div class="cat-name"><span>${cat.icon}</span><span>${cat.name}</span><span style="font-size:11px; color:var(--muted); font-weight:600;">(정답률 ${acc})</span></div>
-          <span class="cat-lv ${isMax ? 'max-lv' : ''}">Lv.${st.level}${isMax ? ' · 전문가' : ''}</span>
+          <span class="cat-lv ${tier.cls}">Lv.${st.level} · ${tier.label}</span>
         </div>
         <div class="cat-bars">
           <div>${winHtml}</div>
@@ -2036,9 +2117,10 @@
     updateComboPill();
 
     const qLv = Math.min(MAX_LEVEL, Math.max(1, Number(q.level) || 1));
+    const catTier = getLevelTier(catState.level);
     $('qCatBadge').textContent = qLv === catState.level
-      ? `${cat.icon} ${cat.name} Lv.${catState.level}`
-      : `${cat.icon} ${cat.name} Lv.${catState.level} (문제 Lv.${qLv})`;
+      ? `${cat.icon} ${cat.name} Lv.${catState.level} · ${catTier.label}`
+      : `${cat.icon} ${cat.name} Lv.${catState.level}·${catTier.label} (문제 Lv.${qLv})`;
     $('qTypeBadge').textContent = q.type || '객관식';
     $('qReviewTag').style.display = isReviewMode ? 'inline-block' : 'none';
 
@@ -2254,10 +2336,11 @@
             cs.level = Math.min(MAX_LEVEL, cs.level + 1);
             cs.wins = 0;
             cs.losses = 0;
-            lvPillText = cs.level >= MAX_LEVEL ? `🏆 Lv.10 전문가 등극!` : `🎉 Lv.${cs.level} 승급!`;
+            const newTier = getLevelTier(cs.level);
+            lvPillText = cs.level >= MAX_LEVEL ? `🏆 Lv.10 전문가 등극!` : `🎉 Lv.${cs.level} ${newTier.label} 승급!`;
             lvPillClass = 'lv-up';
             sfxLevelUp();
-            roundEvents.push(`🆙 ${cat.icon} ${cat.name}: Lv.${cs.level - 1} → <b>Lv.${cs.level} 승급!</b>`);
+            roundEvents.push(`🆙 ${cat.icon} ${cat.name}: Lv.${cs.level - 1} → <b>Lv.${cs.level} (${newTier.label}) 승급!</b>`);
           } else {
             lvPillText = `승급 ${cs.wins}/${req}`;
             sfxCorrect();
@@ -2441,7 +2524,8 @@ ${avoidBlock}
 ]`;
 
       const selectedModel = (storageAvailable && localStorage.getItem(MODEL_STORAGE)) || DEFAULT_MODEL;
-      const tryModels = [selectedModel, 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite']
+      // Avoid retrying gemini-flash-latest right after gemini-4-hydrogen (they share the same 503 pool)
+      const tryModels = [selectedModel, 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
         .filter((m, i, arr) => arr.indexOf(m) === i);
 
       let res = null;
@@ -2456,7 +2540,7 @@ ${avoidBlock}
         const modelId = tryModels[idx];
         usedModel = modelId;
         const isLite = modelId.includes('lite');
-        const timeoutMs = isLite ? 25000 : 45000;
+        const timeoutMs = isLite ? 30000 : 60000;
         const timeoutSec = Math.round(timeoutMs / 1000);
         const t0 = Date.now();
 
@@ -2476,26 +2560,43 @@ ${avoidBlock}
 
         try {
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
-          const attempt = await fetch(endpoint, {
-            method: 'POST',
-            signal: timeoutCtrl.signal,
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.9,
-                responseMimeType: 'application/json'
-              }
-            })
-          });
+          const callOnce = (useFastThinking) => {
+            const genCfg = {
+              temperature: 0.9,
+              responseMimeType: 'application/json'
+            };
+            if (useFastThinking && !isLite) {
+              // Limit hidden thinking tokens so 3.8-flash / hydrogen finish quickly without timing out
+              genCfg.thinkingConfig = { thinkingBudget: 0 };
+            }
+            return fetch(endpoint, {
+              method: 'POST',
+              signal: timeoutCtrl.signal,
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+              },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: genCfg
+              })
+            });
+          };
+
+          let attempt = await callOnce(true);
+          let fastModeUsed = !isLite;
+
+          // Safe fallback: if a model rejects thinkingBudget=0 with HTTP 400, immediately retry without thinkingConfig
+          if (!attempt.ok && attempt.status === 400 && fastModeUsed) {
+            fastModeUsed = false;
+            attempt = await callOnce(false);
+          }
+
           clearTimeout(timerId);
           clearInterval(tickInterval);
           const sec = ((Date.now() - t0) / 1000).toFixed(1);
           if (attempt.ok) {
-            attemptLogs.push(`✅ <b>${modelId}</b>: 성공 (${sec}초)`);
+            attemptLogs.push(`✅ <b>${modelId}</b>: 성공 (${sec}초${fastModeUsed ? ' · 빠른 추론' : ''})`);
             res = attempt;
             break;
           }
@@ -2761,18 +2862,26 @@ ${avoidBlock}
       const ctrl = new AbortController();
       const tid = setTimeout(() => ctrl.abort(), 25000);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: 'JSON으로 {"ok":true} 만 답하세요.' }] }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
+      const runTest = (useFast) => {
+        const genCfg = { responseMimeType: 'application/json' };
+        if (useFast && !modelId.includes('lite')) genCfg.thinkingConfig = { thinkingBudget: 0 };
+        return fetch(endpoint, {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'JSON으로 {"ok":true} 만 답하세요.' }] }],
+            generationConfig: genCfg
+          })
+        });
+      };
+      let res = await runTest(true);
+      if (!res.ok && res.status === 400 && !modelId.includes('lite')) {
+        res = await runTest(false);
+      }
       clearTimeout(tid);
       const sec = ((Date.now() - t0) / 1000).toFixed(1);
 
@@ -2786,9 +2895,11 @@ ${avoidBlock}
           const j = JSON.parse(errText);
           if (j?.error?.message) errMsg = j.error.message;
         } catch (e) {}
-        const hint = res.status === 429
-          ? '<br/><span style="color:#fde68a;">💡 무료 등급 한도(RPM/RPD) 초과 또는 무료 미지원 모델입니다. 다른 모델을 선택해 테스트해 보세요.</span>'
-          : (res.status === 404 ? '<br/><span style="color:#fde68a;">💡 이 키/버전에서 지원되지 않는 모델 ID입니다.</span>' : '');
+        const hint = res.status === 503
+          ? '<br/><span style="color:#fde68a;">💡 Google 글로벌 서버(특히 무료 등급 풀) 과부하로 일시 차단 중입니다. Gemini 3.8 Flash 등 다른 모델을 선택해 보세요.</span>'
+          : (res.status === 429
+            ? '<br/><span style="color:#fde68a;">💡 무료 등급 한도(RPM/RPD) 초과 또는 무료 미지원 모델입니다. 다른 모델을 선택해 테스트해 보세요.</span>'
+            : (res.status === 404 ? '<br/><span style="color:#fde68a;">💡 이 키/버전에서 지원되지 않는 모델 ID입니다.</span>' : ''));
         renderDiagnosticBox(null, `<span style="color:#fda4af; font-weight:800;">❌ [${modelId}] 실패 — HTTP ${res.status} (${sec}초)</span><br/>${errMsg}${hint}`);
         showToast(`❌ ${modelId} 오류 (HTTP ${res.status})`);
       }
