@@ -148,6 +148,108 @@
       white-space: nowrap;
     }
 
+    .coin-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* Lv.4+ Hint UI */
+    .hint-wrap {
+      display: none;
+      margin-bottom: 12px;
+    }
+    .hint-wrap.show { display: block; }
+    .hint-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px dashed rgba(251, 191, 36, 0.6);
+      background: rgba(251, 191, 36, 0.1);
+      color: #fde68a;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .hint-btn:active:not(:disabled) { transform: scale(0.98); }
+    .hint-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .hint-box {
+      display: none;
+      margin-top: 8px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+      font-size: 13px;
+      line-height: 1.5;
+      animation: popIn 0.22s ease;
+    }
+    .hint-box.show { display: block; }
+    .opt-btn.eliminated {
+      opacity: 0.32;
+      text-decoration: line-through;
+      border-style: dashed;
+    }
+
+    .options-grid-visual {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .opt-btn.visual-opt {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 10px 8px;
+      gap: 6px;
+    }
+    .opt-btn.visual-opt .opt-key {
+      align-self: flex-start;
+    }
+    .opt-visual-svg {
+      width: 100%;
+      height: 78px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #090e1d;
+      border: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .opt-visual-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .opt-visual-label {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .cat-lv.max-lv {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.25), rgba(244, 63, 142, 0.25));
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
     .bank-bar {
       margin-top: 10px;
       padding: 7px 11px;
@@ -883,6 +985,7 @@
       <div class="header-actions">
         <button class="icon-btn" id="soundBtn" title="효과음 켜기/끄기">🔊</button>
         <button class="icon-btn" id="settingsBtn" title="Gemini API 키 설정">⚙️</button>
+        <div class="coin-pill" id="coinPill" title="오답 복습에서 문제를 맞히면 1개씩 획득">🪙 0</div>
         <div class="total-lv-pill" id="totalLvPill">총 Lv.15</div>
       </div>
     </div>
@@ -929,6 +1032,10 @@
 
         <div class="visual-box" id="visualBox"></div>
         <p class="question-text" id="questionText">문제를 불러오는 중...</p>
+        <div class="hint-wrap" id="hintWrap">
+          <button class="hint-btn" id="hintBtn">💡 Lv.4+ 힌트 보기 (🪙 1 사용)</button>
+          <div class="hint-box" id="hintBox"></div>
+        </div>
         <div class="options-list" id="optionsArea"></div>
 
         <div class="feedback-box" id="feedbackBox">
@@ -1000,7 +1107,8 @@
     <div class="manage-card">
       <div class="manage-title">💾 기록 백업 · 복원 · 새 플레이어</div>
       <div class="manage-desc">
-        승급 규칙: Lv.1(1회) · Lv.2(2회) · Lv.3(3회) · Lv.4(4회) · Lv.5+(최대 5회) 정답 시 승급 / 오답 시 강등.<br/>
+        승급/강등 규칙: Lv.1(1회) · Lv.2(2회) · Lv.3(3회) · Lv.4(4회) · Lv.5~9(최대 5회) 정답 시 승급, <b>Lv.10(전문가 기준)</b>은 승급 없이 강등만 적용.<br/>
+        힌트 규칙: Lv.4 이상 문제에서 🪙 1개로 힌트 확인 가능 (오답 복습 1문제 정답당 🪙 +1 획득).<br/>
         다른 기기로 옮기거나 캐시 삭제에 대비해 백업 코드나 JSON 파일로 보관하세요. (API 키는 백업에 포함되지 않습니다)
       </div>
       <button class="util-btn undo" id="undoSnapshotBtn" style="display:none;">↩️ 직전 상태로 되돌리기 (자동 스냅샷)</button>
@@ -1122,6 +1230,7 @@
   const API_KEY_STORAGE = 'neon_quiz_custom_api_key';
   const MODEL_STORAGE = 'neon_quiz_selected_model';
   const DEFAULT_MODEL = 'gemini-4-hydrogen';
+  const MAX_LEVEL = 10;
 
   const CATEGORIES = [
     { id: 'geography',  name: '지리',          icon: '🌍' },
@@ -1156,7 +1265,11 @@
     platypus: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#0c4a6e"/><rect x="0" y="135" width="320" height="65" fill="#0369a1"/><ellipse cx="165" cy="122" rx="62" ry="30" fill="#78350f"/><ellipse cx="95" cy="128" rx="34" ry="13" fill="#451a03"/><ellipse cx="235" cy="124" rx="26" ry="11" fill="#334155"/><circle cx="206" cy="112" r="4" fill="#fff"/><circle cx="207" cy="112" r="2" fill="#000"/><path d="M135 148 L125 162 L145 162 Z M195 148 L185 162 L205 162 Z" fill="#334155"/></svg>`,
     olympic: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#f8fafc"/><circle cx="90" cy="86" r="28" fill="none" stroke="#0284c7" stroke-width="7"/><circle cx="160" cy="86" r="28" fill="none" stroke="#0f172a" stroke-width="7"/><circle cx="230" cy="86" r="28" fill="none" stroke="#dc2626" stroke-width="7"/><circle cx="125" cy="116" r="28" fill="none" stroke="#eab308" stroke-width="7"/><circle cx="195" cy="116" r="28" fill="none" stroke="#16a34a" stroke-width="7"/></svg>`,
     treble: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#111827"/><g stroke="#475569" stroke-width="2"><line x1="25" y1="60" x2="295" y2="60"/><line x1="25" y1="80" x2="295" y2="80"/><line x1="25" y1="100" x2="295" y2="100"/><line x1="25" y1="120" x2="295" y2="120"/><line x1="25" y1="140" x2="295" y2="140"/></g><text x="160" y="136" text-anchor="middle" font-size="118" fill="#38bdf8">𝄞</text></svg>`,
-    prism: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#070a14"/><line x1="20" y1="120" x2="128" y2="98" stroke="#fff" stroke-width="5"/><polygon points="160,38 106,152 214,152" fill="rgba(148,163,184,0.22)" stroke="#e2e8f0" stroke-width="3"/><line x1="186" y1="95" x2="305" y2="75" stroke="#ef4444" stroke-width="4"/><line x1="188" y1="100" x2="305" y2="92" stroke="#f97316" stroke-width="4"/><line x1="190" y1="105" x2="305" y2="108" stroke="#eab308" stroke-width="4"/><line x1="192" y1="110" x2="305" y2="124" stroke="#22c55e" stroke-width="4"/><line x1="194" y1="115" x2="305" y2="140" stroke="#3b82f6" stroke-width="4"/><line x1="196" y1="120" x2="305" y2="156" stroke="#a855f7" stroke-width="4"/></svg>`
+    prism: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="200" fill="#070a14"/><line x1="20" y1="120" x2="128" y2="98" stroke="#fff" stroke-width="5"/><polygon points="160,38 106,152 214,152" fill="rgba(148,163,184,0.22)" stroke="#e2e8f0" stroke-width="3"/><line x1="186" y1="95" x2="305" y2="75" stroke="#ef4444" stroke-width="4"/><line x1="188" y1="100" x2="305" y2="92" stroke="#f97316" stroke-width="4"/><line x1="190" y1="105" x2="305" y2="108" stroke="#eab308" stroke-width="4"/><line x1="192" y1="110" x2="305" y2="124" stroke="#22c55e" stroke-width="4"/><line x1="194" y1="115" x2="305" y2="140" stroke="#3b82f6" stroke-width="4"/><line x1="196" y1="120" x2="305" y2="156" stroke="#a855f7" stroke-width="4"/></svg>`,
+    hourglass: `<svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="120" fill="#0d152a"/><rect x="65" y="14" width="90" height="8" rx="4" fill="#fbbf24"/><rect x="65" y="98" width="90" height="8" rx="4" fill="#fbbf24"/><path d="M76 22 L144 22 L110 60 L144 98 L76 98 L110 60 Z" fill="rgba(34,211,238,0.14)" stroke="#67e8f9" stroke-width="3"/><polygon points="90,42 130,42 110,60" fill="#fbbf24"/><polygon points="110,60 126,95 94,95" fill="#fbbf24"/></svg>`,
+    compass: `<svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="120" fill="#0d152a"/><circle cx="110" cy="60" r="42" fill="#111e38" stroke="#38bdf8" stroke-width="4"/><polygon points="110,24 118,60 110,54 102,60" fill="#f43f8e"/><polygon points="110,96 118,60 110,66 102,60" fill="#e2e8f0"/><circle cx="110" cy="60" r="5" fill="#fde047"/></svg>`,
+    magnet: `<svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="120" fill="#0d152a"/><path d="M65 32 L65 68 A45 45 0 0 0 155 68 L155 32" fill="none" stroke="#94a3b8" stroke-width="18"/><line x1="65" y1="24" x2="65" y2="46" stroke="#ef4444" stroke-width="18"/><line x1="155" y1="24" x2="155" y2="46" stroke="#3b82f6" stroke-width="18"/></svg>`,
+    scale: `<svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="120" fill="#0d152a"/><line x1="110" y1="22" x2="110" y2="98" stroke="#fde68a" stroke-width="4"/><line x1="55" y1="42" x2="165" y2="42" stroke="#34d399" stroke-width="4"/><path d="M55 42 L40 72 L70 72 Z" fill="rgba(52,211,153,0.3)" stroke="#34d399" stroke-width="2"/><path d="M165 42 L150 72 L180 72 Z" fill="rgba(244,63,142,0.3)" stroke="#f43f8e" stroke-width="2"/><rect x="85" y="96" width="50" height="8" rx="4" fill="#fbbf24"/></svg>`
   };
 
   // 60 Built-in Questions (4 per each of 15 categories, levels 1~4)
@@ -1165,91 +1278,105 @@
     { id: 'geo1', category: 'geography', level: 1, type: '빈칸 채우기', question: '세계에서 국토 면적이 가장 넓은 나라는 [ ( ) ]입니다.', options: ['캐나다', '러시아', '중국', '미국'], answerIndex: 1, explanation: '러시아의 국토 면적은 약 1,710만 km²로 세계 1위입니다.' },
     { id: 'geo2', category: 'geography', level: 2, type: '사진 맞히기', question: '붉은 사암 절벽을 깎아 만든 이 고대 도시 유적(페트라)이 있는 나라는?', options: ['이집트', '모로코', '요르단', '그리스'], answerIndex: 2, explanation: '요르단 남부에 위치한 페트라는 세계 신 7대 불가사의 중 하나입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Treasury_petra_crop.jpeg/640px-Treasury_petra_crop.jpeg', svg: 'petra', caption: '고대 암굴 도시 유적' } },
     { id: 'geo3', category: 'geography', level: 2, type: '사진 맞히기', question: '1889년 파리 만국박람회를 기념해 세워진 이 철탑의 이름은?', options: ['피사의 사탑', '에펠탑', '도쿄 타워', '빅벤'], answerIndex: 1, explanation: '귀스타브 에펠이 설계한 프랑스의 상징 에펠탑입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/480px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg', svg: 'eiffel', caption: '유럽의 대표 랜드마크' } },
-    { id: 'geo4', category: 'geography', level: 3, type: '객관식', question: '아프리카 대륙에서 가장 높은 산(해발 5,895m)은 무엇일까요?', options: ['킬리만자로산', '케냐산', '아틀라스산', '에베레스트산'], answerIndex: 0, explanation: '탄자니아에 위치한 킬리만자로산은 아프리카 최고봉이자 세계 최대 독립 화산입니다.' },
+    { id: 'geo4', category: 'geography', level: 3, type: '객관식', question: '아프리카 대륙에서 가장 높은 산(해발 5,895m)은 무엇일까요?', options: ['킬리만자로산', '케냐산', '아틀라스산', '에베레스트산'], answerIndex: 0, explanation: '탄자니아에 위치한 킬리만자로산은 아프리카 최고봉이자 세계 최대 독립 화산입니다.', hint: "탄자니아에 있으며, 아프리카에서 유일하게 만년설이 있는 거대한 독립 화산입니다." },
 
     // 2. 과학 (science)
     { id: 'sci1', category: 'science', level: 1, type: 'O/X 퀴즈', question: '물은 1기압에서 섭씨 100도에서 끓는다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '표준 대기압(1기압)에서 순수한 물의 끓는점은 100℃입니다.' },
     { id: 'sci2', category: 'science', level: 2, type: '그림 맞히기', question: '백색광이 프리즘을 통과할 때 여러 색의 빛으로 나뉘는 현상은?', options: ['회절', '분산', '간섭', '편광'], answerIndex: 1, explanation: '빛의 파장에 따라 굴절률이 달라져 무지개색으로 갈라지는 현상을 빛의 분산이라고 합니다.', visual: { svg: 'prism', caption: '프리즘과 빛의 통과' } },
     { id: 'sci3', category: 'science', level: 2, type: '그림 맞히기', question: '이중나선 구조를 가진 생물의 유전 정보 저장 물질은?', options: ['RNA', 'ATP', 'DNA', '효소'], answerIndex: 2, explanation: 'DNA(디옥시리보핵산)는 왓슨과 크릭이 밝힌 이중나선 구조로 유전 정보를 저장합니다.', visual: { svg: 'dna', caption: '이중나선 분자 구조' } },
-    { id: 'sci4', category: 'science', level: 3, type: '주관식', question: '원소기호 Au로 표기하는 귀금속의 한글 이름은? (한 글자)', shortAnswers: ['금', '황금'], explanation: '라틴어 Aurum(빛나는 새벽)에서 유래한 Au는 금(Gold)입니다.' },
+    { id: 'sci4', category: 'science', level: 3, type: '주관식', question: '원소기호 Au로 표기하는 귀금속의 한글 이름은? (한 글자)', shortAnswers: ['금', '황금'], explanation: '라틴어 Aurum(빛나는 새벽)에서 유래한 Au는 금(Gold)입니다.', hint: "라틴어 'Aurum(빛나는 새벽)'에서 원소기호가 유래한 노란색 귀금속입니다." },
 
     // 3. 역사 (history)
     { id: 'his1', category: 'history', level: 1, type: '객관식', question: '고대 이집트에서 파라오의 무덤으로 지어진 사각뿔 모양의 건축물은?', options: ['콜로세움', '피라미드', '파르테논 신전', '지구라트'], answerIndex: 1, explanation: '기자 대피라미드는 고대 세계 7대 불가사의 중 유일하게 현존합니다.' },
     { id: 'his2', category: 'history', level: 2, type: '빈칸 채우기', question: '조선 세종 대왕 때 훈민정음을 반포한 해는 [ ( ) ]년입니다.', options: ['1392', '1443', '1446', '1592'], answerIndex: 2, explanation: '훈민정음은 1443년에 창제되어 3년 뒤인 1446년에 공식 반포되었습니다.' },
-    { id: 'his3', category: 'history', level: 3, type: '객관식', question: '1789년 바스티유 감옥 습격으로 시작된 유럽의 대사건은?', options: ['영국 명예혁명', '프랑스 대혁명', '러시아 혁명', '산업 혁명'], answerIndex: 1, explanation: '1789년 7월 14일 바스티유 감옥 습격은 프랑스 대혁명의 신호탄이 되었습니다.' },
-    { id: 'his4', category: 'history', level: 4, type: '객관식', question: '고려 시대 금속활자로 인쇄된 현존 세계 최고(最古)의 금속활자본은?', options: ['팔만대장경', '직지심체요절', '삼국사기', '무구정광대다라니경'], answerIndex: 1, explanation: '1377년 청주 흥덕사에서 간행된 직지심체요절은 유네스코 세계기록유산입니다.' },
+    { id: 'his3', category: 'history', level: 3, type: '객관식', question: '1789년 바스티유 감옥 습격으로 시작된 유럽의 대사건은?', options: ['영국 명예혁명', '프랑스 대혁명', '러시아 혁명', '산업 혁명'], answerIndex: 1, explanation: '1789년 7월 14일 바스티유 감옥 습격은 프랑스 대혁명의 신호탄이 되었습니다.', hint: "'자유·평등·박애'를 내걸고 절대왕정을 무너뜨린 18세기 말 혁명입니다." },
+    { id: 'his4', category: 'history', level: 4, type: '객관식', question: '고려 시대 금속활자로 인쇄된 현존 세계 최고(最古)의 금속활자본은?', options: ['팔만대장경', '직지심체요절', '삼국사기', '무구정광대다라니경'], answerIndex: 1, explanation: '1377년 청주 흥덕사에서 간행된 직지심체요절은 유네스코 세계기록유산입니다.', hint: "1377년 충북 청주 흥덕사에서 간행되었으며, 현재 프랑스 국립도서관에 보관되어 있습니다." },
 
     // 4. 예술 (art)
     { id: 'art1', category: 'art', level: 1, type: '사진 맞히기', question: '신비로운 미소로 유명한 이 르네상스 명화 "모나리자"의 화가는?', options: ['미켈란젤로', '레오나르도 다 빈치', '라파엘로', '보티첼리'], answerIndex: 1, explanation: '레오나르도 다 빈치의 대표작으로 현재 프랑스 루브르 박물관에 소장되어 있습니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/480px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg', svg: 'monalisa', caption: '르네상스 대표 초상화' } },
     { id: 'art2', category: 'art', level: 2, type: '사진 맞히기', question: '붉은 하늘 아래 얼굴을 감싸 쥐고 외치는 이 명화 "절규"의 화가는?', options: ['에드바르 뭉크', '빈센트 반 고흐', '클로드 모네', '파블로 피카소'], answerIndex: 0, explanation: '노르웨이의 표현주의 화가 에드바르 뭉크가 1893년에 그린 대표작입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg/480px-Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg', svg: 'scream', caption: '표현주의 대표작' } },
     { id: 'art3', category: 'art', level: 2, type: '사진 맞히기', question: '"진주 귀걸이를 한 소녀"를 그린 네덜란드 황금시대의 거장은?', options: ['렘브란트', '요하네스 페르메이르', '피터르 브뤼헐', '루벤스'], answerIndex: 1, explanation: '빛의 화가 요하네스 페르메이르의 작품으로 "북유럽의 모나리자"로 불립니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/480px-1665_Girl_with_a_Pearl_Earring.jpg', svg: 'pearl', caption: '네덜란드 황금시대 명화' } },
-    { id: 'art4', category: 'art', level: 3, type: '사진 맞히기', question: '거대한 파도 너머 후지산이 보이는 일본 우키요에 판화 "가나가와 해변의 높은 파도 아래"의 작가는?', options: ['가쓰시카 호쿠사이', '우타가와 히로시게', '기타가와 우타마로', '구사마 야요이'], answerIndex: 0, explanation: '에도 시대 판화가 가쓰시카 호쿠사이의 연작 "후가쿠 36경" 중 가장 유명한 작품입니다.', visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/640px-Tsunami_by_hokusai_19th_century.jpg', svg: 'wave', caption: '일본 우키요에 목판화' } },
+    { id: 'art4', category: 'art', level: 3, type: '사진 맞히기', question: '거대한 파도 너머 후지산이 보이는 일본 우키요에 판화 "가나가와 해변의 높은 파도 아래"의 작가는?', options: ['가쓰시카 호쿠사이', '우타가와 히로시게', '기타가와 우타마로', '구사마 야요이'], answerIndex: 0, explanation: '에도 시대 판화가 가쓰시카 호쿠사이의 연작 "후가쿠 36경" 중 가장 유명한 작품입니다.', hint: "'후가쿠 36경' 연작을 남긴 에도 시대 대표 우키요에 판화가입니다.", visual: { img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/640px-Tsunami_by_hokusai_19th_century.jpg', svg: 'wave', caption: '일본 우키요에 목판화' } },
 
     // 5. 일상/생활 (daily)
     { id: 'day1', category: 'daily', level: 1, type: 'O/X 퀴즈', question: '토마토는 식물학적 분류상 채소가 아니라 과일(열매)에 해당한다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '씨앗을 품은 씨방이 자라 열매가 되므로 식물학적으로는 과일입니다.' },
     { id: 'day2', category: 'daily', level: 2, type: '객관식', question: '식용유에 불이 붙었을 때 가장 안전한 초기 대처 방법은?', options: ['물을 붓는다', '뚜껑을 덮거나 젖은 수건으로 산소를 차단한다', '부채로 바람을 일으킨다', '소주나 알코올을 붓는다'], answerIndex: 1, explanation: '기름 화재에 물을 부으면 폭발적으로 번지므로 뚜껑이나 K급 소화기로 산소를 차단해야 합니다.' },
     { id: 'day3', category: 'daily', level: 2, type: '빈칸 채우기', question: '가정용 전기 요금 계산의 기본 단위인 1kWh는 1,000W 전력을 [ ( ) ]시간 사용한 양입니다.', options: ['1', '10', '60', '24'], answerIndex: 0, explanation: 'kWh(킬로와트시)는 1kW(1,000W)의 전력을 1시간 동안 사용했을 때의 전력량입니다.' },
-    { id: 'day4', category: 'daily', level: 3, type: '객관식', question: '국제 표준 종이 규격에서 A4 용지 두 장을 나란히 붙이면 어떤 규격이 될까요?', options: ['A2', 'A3', 'A5', 'B4'], answerIndex: 1, explanation: 'A 시리즈는 숫자가 1 작아질수록 면적이 정확히 2배가 됩니다.' },
+    { id: 'day4', category: 'daily', level: 3, type: '객관식', question: '국제 표준 종이 규격에서 A4 용지 두 장을 나란히 붙이면 어떤 규격이 될까요?', options: ['A2', 'A3', 'A5', 'B4'], answerIndex: 1, explanation: 'A 시리즈는 숫자가 1 작아질수록 면적이 정확히 2배가 됩니다.', hint: "A 시리즈 종이는 숫자가 1 작아질수록 면적이 2배로 커집니다." },
 
     // 6. 기술/IT (tech)
     { id: 'tec1', category: 'tech', level: 1, type: '객관식', question: '웹 주소 앞에 붙는 "HTTPS"에서 마지막 글자 "S"가 뜻하는 영어 단어는?', options: ['Speed', 'System', 'Secure', 'Server'], answerIndex: 2, explanation: 'HTTPS는 데이터를 암호화해 안전하게 주고받는 Secure(보안) 프로토콜입니다.' },
     { id: 'tec2', category: 'tech', level: 2, type: '빈칸 채우기', question: '컴퓨터에서 정보의 최소 단위인 1바이트(Byte)는 [ ( ) ]비트(bit)로 구성됩니다.', options: ['4', '8', '16', '32'], answerIndex: 1, explanation: '1바이트는 8개의 0 또는 1(비트)로 이루어져 256가지 값을 표현합니다.' },
-    { id: 'tec3', category: 'tech', level: 3, type: '객관식', question: 'URL을 입력했을 때 도메인 이름을 실제 IP 주소로 변환해 주는 인터넷 시스템은?', options: ['DNS', 'VPN', 'HTML', 'SSH'], answerIndex: 0, explanation: 'DNS(Domain Name System)는 인터넷의 전화번호부 역할을 합니다.' },
-    { id: 'tec4', category: 'tech', level: 4, type: 'O/X 퀴즈', question: '오픈소스 운영체제 리눅스(Linux)의 마스코트 캐릭터는 펭귄이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '리눅스의 공식 마스코트는 "턱스(Tux)"라는 이름의 펭귄입니다.' },
+    { id: 'tec3', category: 'tech', level: 3, type: '객관식', question: 'URL을 입력했을 때 도메인 이름을 실제 IP 주소로 변환해 주는 인터넷 시스템은?', options: ['DNS', 'VPN', 'HTML', 'SSH'], answerIndex: 0, explanation: 'DNS(Domain Name System)는 인터넷의 전화번호부 역할을 합니다.', hint: "'Domain Name System'의 약자로, 인터넷의 전화번호부 역할을 합니다." },
+    { id: 'tec4', category: 'tech', level: 4, type: 'O/X 퀴즈', question: '오픈소스 운영체제 리눅스(Linux)의 마스코트 캐릭터는 펭귄이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '리눅스의 공식 마스코트는 "턱스(Tux)"라는 이름의 펭귄입니다.', hint: "'턱스(Tux)'라는 이름의 귀여운 남극 새 캐릭터가 공식 마스코트입니다." },
 
     // 7. 시사/경제 (economy)
     { id: 'eco1', category: 'economy', level: 1, type: '빈칸 채우기', question: '전반적인 물가가 지속적으로 오르고 화폐 가치가 떨어지는 현상을 [ ( ) ]이라고 합니다.', options: ['디플레이션', '인플레이션', '스태그플레이션', '리세션'], answerIndex: 1, explanation: '인플레이션은 시중에 화폐가 많아지거나 비용이 상승해 물가가 전반적으로 오르는 현상입니다.' },
     { id: 'eco2', category: 'economy', level: 2, type: '객관식', question: '한 나라 안에서 일정 기간 동안 생산된 모든 최종 재화와 서비스의 시장 가치 합계는?', options: ['CPI', 'GDP', 'ROE', 'PER'], answerIndex: 1, explanation: 'GDP(국내총생산)는 국가 경제 규모를 측정하는 가장 대표적인 지표입니다.' },
-    { id: 'eco3', category: 'economy', level: 3, type: '객관식', question: '원/달러 환율이 1,200원에서 1,400원으로 올랐을 때 올바른 표현은?', options: ['원화 가치 상승 (원화 강세)', '원화 가치 하락 (원화 약세)', '달러 가치 하락', '환율 변동 없음'], answerIndex: 1, explanation: '1달러를 사기 위해 더 많은 원화가 필요해졌으므로 원화 가치가 하락(원화 약세)한 것입니다.' },
-    { id: 'eco4', category: 'economy', level: 4, type: '객관식', question: '기업의 주가를 주당순이익(EPS)으로 나눈 값으로, 주식의 고평가·저평가 여부를 가늠하는 지표는?', options: ['PER', 'PBR', 'BPS', 'ROA'], answerIndex: 0, explanation: 'PER(주가수익비율)은 현재 주가가 기업 이익의 몇 배 수준인지 나타냅니다.' },
+    { id: 'eco3', category: 'economy', level: 3, type: '객관식', question: '원/달러 환율이 1,200원에서 1,400원으로 올랐을 때 올바른 표현은?', options: ['원화 가치 상승 (원화 강세)', '원화 가치 하락 (원화 약세)', '달러 가치 하락', '환율 변동 없음'], answerIndex: 1, explanation: '1달러를 사기 위해 더 많은 원화가 필요해졌으므로 원화 가치가 하락(원화 약세)한 것입니다.', hint: "1달러를 사기 위해 원화를 전보다 더 많이 내야 하는 상황입니다." },
+    { id: 'eco4', category: 'economy', level: 4, type: '객관식', question: '기업의 주가를 주당순이익(EPS)으로 나눈 값으로, 주식의 고평가·저평가 여부를 가늠하는 지표는?', options: ['PER', 'PBR', 'BPS', 'ROA'], answerIndex: 0, explanation: 'PER(주가수익비율)은 현재 주가가 기업 이익의 몇 배 수준인지 나타냅니다.', hint: "영어 'Price to Earnings Ratio(주가수익비율)'의 앞글자 3개입니다." },
 
     // 8. 인문/철학 (humanities)
     { id: 'hum1', category: 'humanities', level: 1, type: '객관식', question: '"나는 생각한다, 고로 존재한다"라는 명제를 남긴 근대 철학자는?', options: ['소크라테스', '르네 데카르트', '아리스토텔레스', '프리드리히 니체'], answerIndex: 1, explanation: '프랑스 철학자 데카르트가 방법적 회의를 통해 도달한 근대 철학의 출발점입니다.' },
     { id: 'hum2', category: 'humanities', level: 2, type: '객관식', question: '"최대 다수의 최대 행복"을 도덕의 기본 원리로 내세운 철학 사조는?', options: ['실존주의', '공리주의', '스토아학파', '회의주의'], answerIndex: 1, explanation: '제러미 벤담과 존 스튜어트 밀이 발전시킨 공리주의의 핵심 원칙입니다.' },
-    { id: 'hum3', category: 'humanities', level: 3, type: '빈칸 채우기', question: '유교에서 강조하는 5가지 덕목 "오상(五常)"은 인(仁), 의(義), 예(禮), 지(智) 그리고 [ ( ) ]입니다.', options: ['신(信)', '효(孝)', '충(忠)', '용(勇)'], answerIndex: 0, explanation: '인의예지신(仁義禮智信)은 유교 윤리의 다섯 가지 근본 덕목입니다.' },
-    { id: 'hum4', category: 'humanities', level: 4, type: '객관식', question: '동굴의 비유를 통해 감각의 세계와 참된 이데아의 세계를 구분한 고대 그리스 철학자는?', options: ['플라톤', '에피쿠로스', '탈레스', '헤라클레이토스'], answerIndex: 0, explanation: '플라톤은 저서 "국가"에서 동굴의 비유로 이데아론을 설명했습니다.' },
+    { id: 'hum3', category: 'humanities', level: 3, type: '빈칸 채우기', question: '유교에서 강조하는 5가지 덕목 "오상(五常)"은 인(仁), 의(義), 예(禮), 지(智) 그리고 [ ( ) ]입니다.', options: ['신(信)', '효(孝)', '충(忠)', '용(勇)'], answerIndex: 0, explanation: '인의예지신(仁義禮智信)은 유교 윤리의 다섯 가지 근본 덕목입니다.', hint: "흔히 '인의예지○' 다섯 글자로 묶어 부르는 마지막 덕목입니다." },
+    { id: 'hum4', category: 'humanities', level: 4, type: '객관식', question: '동굴의 비유를 통해 감각의 세계와 참된 이데아의 세계를 구분한 고대 그리스 철학자는?', options: ['플라톤', '에피쿠로스', '탈레스', '헤라클레이토스'], answerIndex: 0, explanation: '플라톤은 저서 "국가"에서 동굴의 비유로 이데아론을 설명했습니다.', hint: "소크라테스의 제자이자 아리스토텔레스의 스승으로, 저서 '국가'를 썼습니다." },
 
     // 9. 자연/생태 (nature)
     { id: 'nat1', category: 'nature', level: 1, type: '그림 맞히기', question: '오리 같은 부리와 물갈퀴를 가졌으며 포유류인데도 알을 낳는 호주 동물은?', options: ['카피바라', '오리너구리', '비버', '수달'], answerIndex: 1, explanation: '오리너구리는 가시두더지와 함께 알을 낳는 단공류 포유류입니다.', visual: { svg: 'platypus', caption: '알을 낳는 독특한 포유류' } },
     { id: 'nat2', category: 'nature', level: 2, type: 'O/X 퀴즈', question: '지구상에서 가장 큰 동물인 대왕고래(흰긴수염고래)는 어류가 아니라 포유류이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '고래는 폐로 호흡하고 새끼에게 젖을 먹이는 해양 포유류입니다.' },
     { id: 'nat3', category: 'nature', level: 2, type: '객관식', question: '식물이 햇빛을 이용해 이산화탄소와 물로부터 양분과 산소를 만드는 작용은?', options: ['증산 작용', '광합성', '삼투 현상', '발효'], answerIndex: 1, explanation: '식물의 엽록체에서 일어나는 광합성은 지구 생태계 에너지의 근원입니다.' },
-    { id: 'nat4', category: 'nature', level: 3, type: '객관식', question: '문어에게 심장은 모두 몇 개 있을까요?', options: ['1개', '2개', '3개', '4개'], answerIndex: 2, explanation: '문어는 온몸에 피를 보내는 심장 1개와 아가미에 피를 보내는 심장 2개, 총 3개를 가집니다.' },
+    { id: 'nat4', category: 'nature', level: 3, type: '객관식', question: '문어에게 심장은 모두 몇 개 있을까요?', options: ['1개', '2개', '3개', '4개'], answerIndex: 2, explanation: '문어는 온몸에 피를 보내는 심장 1개와 아가미에 피를 보내는 심장 2개, 총 3개를 가집니다.', hint: "온몸 순환용 1개에 양쪽 아가미 전용 2개가 더해져 있습니다." },
 
     // 10. 우주/천문 (space)
     { id: 'spa1', category: 'space', level: 1, type: '그림 맞히기', question: '얼음과 암석으로 이루어진 크고 뚜렷한 고리를 가진 태양계 행성은?', options: ['목성', '토성', '화성', '금성'], answerIndex: 1, explanation: '토성은 태양계에서 두 번째로 큰 행성이며 아름다운 고리로 유명합니다.', visual: { svg: 'saturn', caption: '뚜렷한 고리를 가진 행성' } },
     { id: 'spa2', category: 'space', level: 2, type: '객관식', question: '태양계 행성 중 태양에서 가장 가까운 행성은 무엇일까요?', options: ['금성', '수성', '화성', '지구'], answerIndex: 1, explanation: '수성은 태양에 가장 가까이 공전하며 대기가 거의 없어 낮밤의 온도 차가 매우 큽니다.' },
-    { id: 'spa3', category: 'space', level: 3, type: '빈칸 채우기', question: '천문학에서 "광년(Light-year)"은 시간이 아니라 빛이 1년 동안 이동하는 [ ( ) ]의 단위입니다.', options: ['속도', '질량', '거리', '밝기'], answerIndex: 2, explanation: '1광년은 약 9조 4,600억 km에 해당하는 천문학적 거리 단위입니다.' },
-    { id: 'spa4', category: 'space', level: 4, type: '객관식', question: '1969년 아폴로 11호를 타고 인류 최초로 달 표면을 밟은 우주비행사는?', options: ['유리 가가린', '닐 암스트롱', '버즈 올드린', '마이클 콜린스'], answerIndex: 1, explanation: '닐 암스트롱은 1969년 7월 20일 달에 첫발을 내디뎠습니다.' },
+    { id: 'spa3', category: 'space', level: 3, type: '빈칸 채우기', question: '천문학에서 "광년(Light-year)"은 시간이 아니라 빛이 1년 동안 이동하는 [ ( ) ]의 단위입니다.', options: ['속도', '질량', '거리', '밝기'], answerIndex: 2, explanation: '1광년은 약 9조 4,600억 km에 해당하는 천문학적 거리 단위입니다.', hint: "빛이 1년 동안 날아가는 '길이'를 뜻하는 단위입니다." },
+    { id: 'spa4', category: 'space', level: 4, type: '객관식', question: '1969년 아폴로 11호를 타고 인류 최초로 달 표면을 밟은 우주비행사는?', options: ['유리 가가린', '닐 암스트롱', '버즈 올드린', '마이클 콜린스'], answerIndex: 1, explanation: '닐 암스트롱은 1969년 7월 20일 달에 첫발을 내디뎠습니다.', hint: "'한 인간에게는 작은 발걸음이지만 인류에게는 위대한 도약'이라는 명언을 남겼습니다." },
 
     // 11. 문학 (literature)
     { id: 'lit1', category: 'literature', level: 1, type: '객관식', question: '"가장 중요한 것은 눈에 보이지 않아"라는 명대사가 나오는 생텍쥐페리의 소설은?', options: ['어린 왕자', '노인과 바다', '데미안', '변신'], answerIndex: 0, explanation: '앙투안 드 생텍쥐페리의 "어린 왕자"에서 여우가 어린 왕자에게 남긴 말입니다.' },
     { id: 'lit2', category: 'literature', level: 2, type: '객관식', question: '셰익스피어의 4대 비극에 포함되지 않는 작품은 무엇일까요?', options: ['햄릿', '오셀로', '로미오와 줄리엣', '맥베스'], answerIndex: 2, explanation: '셰익스피어 4대 비극은 햄릿, 오셀로, 리어왕, 맥베스입니다.' },
     { id: 'lit3', category: 'literature', level: 2, type: '빈칸 채우기', question: '윤동주 시인의 "서시" 첫 구절: "죽는 날까지 하늘을 우러러 한 점 [ ( ) ]이 없기를"', options: ['그리움', '부끄럼', '외로움', '두려움'], answerIndex: 1, explanation: '"한 점 부끄럼이 없기를, 잎새에 이는 바람에도 나는 괴로워했다"로 이어집니다.' },
-    { id: 'lit4', category: 'literature', level: 3, type: '객관식', question: '빅 브라더가 모든 시민을 감시하는 디스토피아 소설 "1984"의 작가는?', options: ['올더스 헉슬리', '조지 오웰', '레이 브래드버리', '프란츠 카프카'], answerIndex: 1, explanation: '영국 작가 조지 오웰이 전체주의의 위험을 경고하며 쓴 대표작입니다.' },
+    { id: 'lit4', category: 'literature', level: 3, type: '객관식', question: '빅 브라더가 모든 시민을 감시하는 디스토피아 소설 "1984"의 작가는?', options: ['올더스 헉슬리', '조지 오웰', '레이 브래드버리', '프란츠 카프카'], answerIndex: 1, explanation: '영국 작가 조지 오웰이 전체주의의 위험을 경고하며 쓴 대표작입니다.', hint: "'동물농장'을 쓴 영국 작가의 대표 디스토피아 소설입니다." },
 
     // 12. 스포츠 (sports)
     { id: 'spo1', category: 'sports', level: 1, type: '그림 맞히기', question: '다섯 대륙의 화합을 상징하는 올림픽 오륜기의 다섯 가지 색깔에 포함되지 않는 색은?', options: ['파랑', '초록', '보라', '노랑'], answerIndex: 2, explanation: '오륜기는 파랑, 노랑, 검정, 초록, 빨강의 5가지 색으로 이루어져 있습니다.', visual: { svg: 'olympic', caption: '국제 종합 스포츠 대회 상징' } },
     { id: 'spo2', category: 'sports', level: 2, type: '빈칸 채우기', question: '정규 마라톤 풀코스의 공식 거리는 [ ( ) ]km입니다.', options: ['40.0', '42.195', '45.5', '50.0'], answerIndex: 1, explanation: '1908년 런던 올림픽에서 윈저성부터 경기장까지 거리를 기준으로 42.195km가 정착되었습니다.' },
     { id: 'spo3', category: 'sports', level: 2, type: '객관식', question: '야구에서 한 타자가 한 경기에 1루타·2루타·3루타·홈런을 모두 치는 진기록은?', options: ['퍼펙트 게임', '사이클링 히트', '그랜드 슬램', '트리플 크라운'], answerIndex: 1, explanation: '안타의 4종류를 한 경기에서 모두 기록하면 사이클링 히트(Hit for the cycle)라고 합니다.' },
-    { id: 'spo4', category: 'sports', level: 3, type: 'O/X 퀴즈', question: '축구 경기에서 골키퍼를 포함한 한 팀의 정규 선발 출전 인원은 11명이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '축구는 골키퍼 1명과 필드 플레이어 10명, 총 11명이 한 팀으로 출전합니다.' },
+    { id: 'spo4', category: 'sports', level: 3, type: 'O/X 퀴즈', question: '축구 경기에서 골키퍼를 포함한 한 팀의 정규 선발 출전 인원은 11명이다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '축구는 골키퍼 1명과 필드 플레이어 10명, 총 11명이 한 팀으로 출전합니다.', hint: "필드 플레이어 10명에 골키퍼 1명을 더한 인원입니다." },
 
     // 13. 음악 (music)
     { id: 'mus1', category: 'music', level: 1, type: '그림 맞히기', question: '오선지 맨 앞에 그려져 높은 음역대의 기준을 나타내는 이 음악 기호는?', options: ['낮은음자리표', '높은음자리표', '도돌이표', '올림표'], answerIndex: 1, explanation: '둘째 줄을 "솔(G)"로 지정하는 높은음자리표(G음자리표)입니다.', visual: { svg: 'treble', caption: '오선지 위의 기본 기호' } },
     { id: 'mus2', category: 'music', level: 2, type: '객관식', question: '청력을 잃은 뒤에도 교향곡 제9번 "합창"을 완성한 독일의 위대한 작곡가는?', options: ['모차르트', '베토벤', '바흐', '쇼팽'], answerIndex: 1, explanation: '루트비히 판 베토벤은 완전히 청력을 상실한 상태에서 불멸의 교향곡 9번을 작곡했습니다.' },
     { id: 'mus3', category: 'music', level: 2, type: '객관식', question: '표준 그랜드 피아노의 전체 건반(흰 건반 + 검은 건반) 개수는 몇 개일까요?', options: ['64개', '76개', '88개', '100개'], answerIndex: 2, explanation: '표준 피아노는 흰 건반 52개와 검은 건반 36개, 총 88개의 건반으로 구성됩니다.' },
-    { id: 'mus4', category: 'music', level: 3, type: '객관식', question: '음악 악보에서 "점점 세게(크게)" 연주하라는 뜻의 이탈리아어 기호는?', options: ['피아노(p)', '크레셴도(cresc.)', '스타카토', '아다지오'], answerIndex: 1, explanation: '크레셴도(Crescendo)는 소리를 점차 크게 연주하라는 셈여림표입니다.' },
+    { id: 'mus4', category: 'music', level: 3, type: '객관식', question: '음악 악보에서 "점점 세게(크게)" 연주하라는 뜻의 이탈리아어 기호는?', options: ['피아노(p)', '크레셴도(cresc.)', '스타카토', '아다지오'], answerIndex: 1, explanation: '크레셴도(Crescendo)는 소리를 점차 크게 연주하라는 셈여림표입니다.', hint: "악보에 '<' 모양 기호로도 표시하며, 반대는 데크레셴도입니다." },
 
     // 14. 영화/대중문화 (culture)
     { id: 'cul1', category: 'culture', level: 1, type: '객관식', question: '2020년 비영어권 영화 최초로 미국 아카데미(오스카) 작품상을 수상한 한국 영화는?', options: ['올드보이', '기생충', '미나리', '부산행'], answerIndex: 1, explanation: '봉준호 감독의 "기생충"은 작품상·감독상·각본상·국제장편영화상 4관왕을 차지했습니다.' },
     { id: 'cul2', category: 'culture', level: 2, type: '객관식', question: '스튜디오 지브리의 애니메이션 "센과 치히로의 행방불명"을 연출한 감독은?', options: ['신카이 마코토', '미야자키 하야오', '호소다 마모루', '안노 히데아키'], answerIndex: 1, explanation: '일본 애니메이션의 거장 미야자키 하야오 감독의 대표작으로 아카데미 장편애니메이션상을 받았습니다.' },
     { id: 'cul3', category: 'culture', level: 2, type: '빈칸 채우기', question: '세계 3대 국제 영화제는 칸 영화제, 베네치아 영화제, 그리고 [ ( ) ] 영화제입니다.', options: ['베를린', '토론토', '선댄스', '부산'], answerIndex: 0, explanation: '프랑스 칸, 이탈리아 베네치아, 독일 베를린 영화제가 세계 3대 영화제로 꼽힙니다.' },
-    { id: 'cul4', category: 'culture', level: 3, type: '주관식', question: '넷플릭스 한국 드라마 "오징어 게임"에서 주인공 성기훈의 참가 번호는? (숫자 3자리)', shortAnswers: ['456', '456번'], explanation: '주인공 성기훈은 마지막 참가자인 456번으로 게임에 참여합니다.' },
+    { id: 'cul4', category: 'culture', level: 3, type: '주관식', question: '넷플릭스 한국 드라마 "오징어 게임"에서 주인공 성기훈의 참가 번호는? (숫자 3자리)', shortAnswers: ['456', '456번'], explanation: '주인공 성기훈은 마지막 참가자인 456번으로 게임에 참여합니다.', hint: "게임 참가자 중 가장 마지막 번호이며, 4·5·6 연속 숫자입니다." },
 
     // 15. 음식/요리 (food)
     { id: 'foo1', category: 'food', level: 1, type: 'O/X 퀴즈', question: '이탈리아 "마르게리타 피자"의 세 가지 핵심 재료(토마토, 모차렐라, 바질)는 이탈리아 국기의 세 색을 상징한다.', options: ['O (맞다)', 'X (틀리다)'], answerIndex: 0, explanation: '빨강(토마토), 하양(모차렐라), 초록(바질)이 이탈리아 국기를 상징합니다.' },
     { id: 'foo2', category: 'food', level: 2, type: '객관식', question: '일본의 대표 발효 식품 "미소(된장)"와 한국의 된장 모두 주재료로 사용하는 작물은?', options: ['쌀', '보리', '콩(대두)', '옥수수'], answerIndex: 2, explanation: '콩을 삶아 발효시켜 만드는 대표적인 동아시아 발효 장류입니다.' },
     { id: 'foo3', category: 'food', level: 2, type: '객관식', question: '에스프레소에 뜨거운 물을 부어 희석해 마시는 커피 음료는?', options: ['카푸치노', '아메리카노', '마키아토', '플랫화이트'], answerIndex: 1, explanation: '아메리카노는 에스프레소 샷에 뜨거운 물을 더해 부드럽게 마시는 커피입니다.' },
-    { id: 'foo4', category: 'food', level: 3, type: '객관식', question: '세계 3대 진미(트러플, 캐비아, 푸아그라) 중 "땅속의 다이아몬드"라 불리는 식재료는?', options: ['캐비아', '트러플(송로버섯)', '푸아그라', '사프란'], answerIndex: 1, explanation: '참나무 뿌리 근처 땅속에서 자라는 트러플은 특유의 진한 향으로 유명합니다.' }
+    { id: 'foo4', category: 'food', level: 3, type: '객관식', question: '세계 3대 진미(트러플, 캐비아, 푸아그라) 중 "땅속의 다이아몬드"라 불리는 식재료는?', options: ['캐비아', '트러플(송로버섯)', '푸아그라', '사프란'], answerIndex: 1, explanation: '참나무 뿌리 근처 땅속에서 자라는 트러플은 특유의 진한 향으로 유명합니다.', hint: "참나무 뿌리 근처 땅속에서 자라며 돼지나 개로 찾는 귀한 버섯입니다." },
+    { id: 'pic1', category: 'science', level: 2, type: '그림 보기 객관식', question: '지구 자기장을 이용해 방향을 찾는 항해 기구를 나타낸 그림은 어느 것일까요?', visualOptions: [
+      { label: '모래시계', svg: 'hourglass' },
+      { label: '나침반', svg: 'compass' },
+      { label: '자석', svg: 'magnet' },
+      { label: '천칭저울', svg: 'scale' }
+    ], answerIndex: 1, explanation: '자침이 지구 자기장의 남북 방향을 가리키는 기구는 나침반입니다.' },
+    { id: 'pic2', category: 'history', level: 2, type: '그림 보기 객관식', question: '흘러내리는 모래로 일정한 시간을 재던 고대 계측 도구의 그림은 어느 것일까요?', visualOptions: [
+      { label: '모래시계', svg: 'hourglass' },
+      { label: '나침반', svg: 'compass' },
+      { label: '자석', svg: 'magnet' },
+      { label: '천칭저울', svg: 'scale' }
+    ], answerIndex: 0, explanation: '유리병 속 모래가 위에서 아래로 떨어지는 시간으로 경과 시간을 측정하는 도구는 모래시계입니다.' },
+    { id: 'sho1', category: 'geography', level: 2, type: '주관식', question: '대한민국의 수도 이름은 무엇일까요?', shortAnswers: ['서울', '서울특별시'], explanation: '대한민국의 수도는 서울특별시입니다.' },
+    { id: 'sho2', category: 'space', level: 3, type: '주관식', question: '우리가 살고 있는 지구가 속한 은하의 이름은 무엇일까요? (두 글자 또는 은하 포함)', shortAnswers: ['우리은하', '은하수'], explanation: '태양계가 속한 은하를 우리은하(또는 밤하늘의 띠를 은하수)라고 부릅니다.', hint: "우리가 속한 은하를 그대로 부르는 이름 '○○은하'입니다." }
   ];
 
   // Runtime state
@@ -1261,6 +1388,8 @@
   let currentCombo = 0;
   let isReviewMode = false;
   let roundEvents = [];
+  let roundCoinsEarned = 0;
+  let hintUsedForCurrent = false;
   let parsedRestoreCandidate = null;
   let audioCtx = null;
 
@@ -1278,6 +1407,7 @@
       seenQuestions: [],
       aiBank: Array.isArray(keepAiBank) ? keepAiBank : [],
       wrongIds: [],
+      coins: 0,
       maxCombo: 0,
       soundEnabled: true,
       categories
@@ -1337,6 +1467,7 @@
     base.seenQuestions = Array.isArray(raw.seenQuestions) ? [...new Set(raw.seenQuestions.map(String))] : [];
     base.aiBank = Array.isArray(raw.aiBank) ? raw.aiBank.filter(q => q && q.id && q.question && CAT_MAP[q.category]) : [];
     base.wrongIds = Array.isArray(raw.wrongIds) ? [...new Set(raw.wrongIds.map(String))] : [];
+    base.coins = Number(raw.coins) >= 0 ? Math.floor(Number(raw.coins)) : 0;
     base.maxCombo = Number(raw.maxCombo) >= 0 ? Math.floor(Number(raw.maxCombo)) : 0;
     base.soundEnabled = raw.soundEnabled !== false;
     if (raw.categories && typeof raw.categories === 'object') {
@@ -1344,7 +1475,7 @@
         const sc = raw.categories[c.id];
         if (sc && typeof sc === 'object') {
           base.categories[c.id] = {
-            level: Math.max(1, Math.floor(Number(sc.level) || 1)),
+            level: Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(sc.level) || 1))),
             wins: Math.max(0, Math.floor(Number(sc.wins) || 0)),
             losses: Math.max(0, Math.floor(Number(sc.losses) || 0)),
             totalCorrect: Math.max(0, Math.floor(Number(sc.totalCorrect) || 0)),
@@ -1387,7 +1518,8 @@
     const totalSolved = CATEGORIES.reduce((s, c) => s + (st.categories[c.id]?.totalAttempt || 0), 0);
     const totalCorrect = CATEGORIES.reduce((s, c) => s + (st.categories[c.id]?.totalCorrect || 0), 0);
     const aiCount = (st.aiBank || []).length;
-    return { totalLv, totalSolved, totalCorrect, aiCount };
+    const coins = Number(st.coins) || 0;
+    return { totalLv, totalSolved, totalCorrect, aiCount, coins };
   }
 
   // Toast
@@ -1427,6 +1559,7 @@
   const sfxWrong = () => playTone([240, 185], 0.18, 'sawtooth', 0.08);
   const sfxLevelUp = () => playTone([523.25, 659.25, 783.99, 1046.5], 0.18, 'triangle', 0.15);
   const sfxJackpot = () => playTone([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.24, 'triangle', 0.16);
+  const sfxCoin = () => playTone([987.77, 1318.51], 0.13, 'sine', 0.13);
 
   // Confetti
   function fireConfetti(count = 110) {
@@ -1482,6 +1615,7 @@
     const unseenCount = getUnseenQuestions().length;
 
     $('totalLvPill').textContent = `총 Lv.${s.totalLv}`;
+    $('coinPill').textContent = `🪙 ${state.coins}`;
     $('bankStatText').textContent = `📚 은행 ${BUILTIN_QUESTIONS.length} + AI ${state.aiBank.length} = 총 ${totalBank}`;
     $('unseenStatText').textContent = `미풀이 ${unseenCount}개`;
     $('soundBtn').textContent = state.soundEnabled ? '🔊' : '🔇';
@@ -1507,7 +1641,7 @@
     $('statAcc').textContent = s.totalSolved ? `${Math.round((s.totalCorrect / s.totalSolved) * 100)}%` : '0%';
     $('statMaxCombo').textContent = state.maxCombo;
     $('bankCardCount').textContent = `총 ${totalBank}문제`;
-    $('bankCardDesc').textContent = `내장 ${BUILTIN_QUESTIONS.length}문제 + AI 생성 ${state.aiBank.length}문제 · 미풀이 ${unseenCount}개 · 복습할 오답 ${state.wrongIds.length}개`;
+    $('bankCardDesc').textContent = `내장 ${BUILTIN_QUESTIONS.length}문제 + AI 생성 ${state.aiBank.length}문제 · 미풀이 ${unseenCount}개 · 오답 ${state.wrongIds.length}개 · 🪙 보유 코인 ${state.coins}개`;
 
     renderCategoryGrid();
     updateUndoButton();
@@ -1523,18 +1657,19 @@
       const lossPct = st.level === 1 ? 0 : Math.min(100, Math.round((st.losses / req) * 100));
       const acc = st.totalAttempt ? `${Math.round((st.totalCorrect / st.totalAttempt) * 100)}%` : '-';
 
+      const isMax = st.level >= MAX_LEVEL;
+      const winHtml = isMax
+        ? `<div style="color:#fde68a; font-weight:800;">🏆 전문가 만렙 (승급 없음)</div><div class="mini-track"><div class="mini-fill-win" style="width:100%"></div></div>`
+        : `<div>승급 ${st.wins} / ${req}</div><div class="mini-track"><div class="mini-fill-win" style="width:${winPct}%"></div></div>`;
       const row = document.createElement('div');
       row.className = 'cat-row';
       row.innerHTML = `
         <div class="cat-row-top">
           <div class="cat-name"><span>${cat.icon}</span><span>${cat.name}</span><span style="font-size:11px; color:var(--muted); font-weight:600;">(정답률 ${acc})</span></div>
-          <span class="cat-lv">Lv.${st.level}</span>
+          <span class="cat-lv ${isMax ? 'max-lv' : ''}">Lv.${st.level}${isMax ? ' · 전문가' : ''}</span>
         </div>
         <div class="cat-bars">
-          <div>
-            <div>승급 ${st.wins} / ${req}</div>
-            <div class="mini-track"><div class="mini-fill-win" style="width:${winPct}%"></div></div>
-          </div>
+          <div>${winHtml}</div>
           <div>
             <div>${st.level === 1 ? '강등 없음 (최저 Lv)' : `강등 ${st.losses} / ${req}`}</div>
             <div class="mini-track"><div class="mini-fill-loss" style="width:${lossPct}%"></div></div>
@@ -1585,6 +1720,7 @@
     currentCombo = 0;
     isReviewMode = review;
     roundEvents = [];
+    roundCoinsEarned = 0;
 
     $('summaryCard').classList.remove('show');
     $('quizPlayArea').style.display = 'block';
@@ -1650,10 +1786,27 @@
     $('feedbackBox').className = 'feedback-box';
     $('nextBtn').classList.remove('show');
 
+    // Lv.4+ Hint button setup
+    hintUsedForCurrent = false;
+    const isLv4Plus = !isReviewMode && (catState.level >= 4 || (q.level || 1) >= 4);
+    const hintWrap = $('hintWrap');
+    const hintBtn = $('hintBtn');
+    const hintBox = $('hintBox');
+    hintBox.className = 'hint-box';
+    hintBox.textContent = '';
+    if (isLv4Plus) {
+      hintWrap.classList.add('show');
+      hintBtn.disabled = false;
+      hintBtn.textContent = `💡 Lv.4+ 힌트 보기 (🪙 1 사용 · 보유 ${state.coins}개)`;
+    } else {
+      hintWrap.classList.remove('show');
+    }
+
     const area = $('optionsArea');
     area.innerHTML = '';
 
     if (Array.isArray(q.shortAnswers) && q.shortAnswers.length > 0 && (!q.options || q.options.length === 0)) {
+      area.className = 'options-list';
       const wrap = document.createElement('div');
       wrap.className = 'short-wrap';
       wrap.innerHTML = `
@@ -1674,7 +1827,34 @@
       btn.onclick = submitShort;
       inp.onkeydown = e => { if (e.key === 'Enter') submitShort(); };
       setTimeout(() => inp.focus(), 120);
+    } else if (Array.isArray(q.visualOptions) && q.visualOptions.length > 0) {
+      area.className = 'options-grid-visual';
+      const labels = ['1', '2', '3', '4'];
+      q.visualOptions.forEach((vOpt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn visual-opt';
+        const svgMarkup = (vOpt.svg && SVGS[vOpt.svg]) ? SVGS[vOpt.svg] : `<span style="font-size:24px;">🖼️</span>`;
+        btn.innerHTML = `
+          <span class="opt-key">${labels[idx] || (idx + 1)}</span>
+          <div class="opt-visual-svg">${svgMarkup}</div>
+          <span class="opt-visual-label">${vOpt.label || ''}</span>
+        `;
+        btn.onclick = () => {
+          const allBtns = area.querySelectorAll('.opt-btn');
+          allBtns.forEach(b => b.disabled = true);
+          const isOk = idx === q.answerIndex;
+          if (isOk) {
+            btn.classList.add('correct');
+          } else {
+            btn.classList.add('wrong');
+            if (allBtns[q.answerIndex]) allBtns[q.answerIndex].classList.add('correct');
+          }
+          handleAnswer(isOk, q.visualOptions[q.answerIndex]?.label || '');
+        };
+        area.appendChild(btn);
+      });
     } else {
+      area.className = 'options-list';
       const labels = q.options.length === 2 ? ['O', 'X'] : ['1', '2', '3', '4'];
       q.options.forEach((optText, idx) => {
         const btn = document.createElement('button');
@@ -1713,10 +1893,64 @@
     }
   }
 
+  function buildFallbackHint(q) {
+    // If 4-option MCQ, eliminate 2 wrong options (50:50)
+    if (Array.isArray(q.options) && q.options.length >= 4) {
+      const area = $('optionsArea');
+      const btns = Array.from(area.querySelectorAll('.opt-btn'));
+      const wrongIndices = q.options.map((_, i) => i).filter(i => i !== q.answerIndex);
+      const toElim = wrongIndices.sort(() => Math.random() - 0.5).slice(0, 2);
+      toElim.forEach(i => {
+        if (btns[i]) {
+          btns[i].disabled = true;
+          btns[i].classList.add('eliminated');
+        }
+      });
+      return '⚡ 50:50 찬스 발동! 오답 보기 2개를 지워 드렸습니다. 남은 2개 중 골라 보세요!';
+    }
+    // If short answer, give length & first hint
+    if (Array.isArray(q.shortAnswers) && q.shortAnswers.length > 0) {
+      const ans = String(q.shortAnswers[0]).trim();
+      return `정답은 총 ${ans.length}글자이며, 첫 글자는 '${ans[0]}'입니다.`;
+    }
+    // Fallback masked explanation
+    if (q.explanation) {
+      const ansText = Array.isArray(q.options) && q.options[q.answerIndex] ? q.options[q.answerIndex] : '';
+      let clue = q.explanation;
+      if (ansText && ansText.length >= 2 && !ansText.startsWith('O (') && !ansText.startsWith('X (')) {
+        clue = clue.split(ansText).join('○○');
+      }
+      return clue;
+    }
+    return '문장의 핵심 키워드를 다시 한 번 차분히 살펴보세요!';
+  }
+
+  function useHint() {
+    if (hintUsedForCurrent) return;
+    const q = currentRound[currentIdx];
+    if (!q) return;
+    if (state.coins < 1) {
+      showToast('🪙 코인이 부족해요! 오답 복습에서 문제를 맞히면 코인 1개를 얻을 수 있어요.');
+      return;
+    }
+    state.coins -= 1;
+    hintUsedForCurrent = true;
+    saveState();
+    updateHeaderAndStats();
+    sfxCoin();
+
+    const hintText = (q.hint && String(q.hint).trim()) ? String(q.hint).trim() : buildFallbackHint(q);
+    $('hintBtn').disabled = true;
+    $('hintBtn').textContent = `💡 힌트 사용 완료 (남은 🪙 ${state.coins}개)`;
+    $('hintBox').textContent = `💡 힌트: ${hintText}`;
+    $('hintBox').classList.add('show');
+  }
+
   function handleAnswer(isCorrect, correctAnswerText) {
     const q = currentRound[currentIdx];
     const cat = CAT_MAP[q.category] || CATEGORIES[0];
     const cs = state.categories[cat.id];
+    if ($('hintBtn')) $('hintBtn').disabled = true;
 
     // Mark seen permanently
     if (!state.seenIds.includes(q.id)) state.seenIds.push(q.id);
@@ -1736,24 +1970,35 @@
       if (isReviewMode) {
         const wIdx = state.wrongIds.indexOf(q.id);
         if (wIdx !== -1) state.wrongIds.splice(wIdx, 1);
-        lvPillText = '오답 탈출 🎉';
+        state.coins += 1;
+        roundCoinsEarned += 1;
+        lvPillText = '오답 탈출 +1 🪙';
         lvPillClass = 'lv-up';
-        sfxLevelUp();
-        roundEvents.push(`✅ ${cat.icon} ${cat.name}: 오답 복습 성공 (오답 노트 졸업!)`);
+        sfxCoin();
+        roundEvents.push(`✅ ${cat.icon} ${cat.name}: 오답 복습 성공 (<b>🪙 +1 코인 획득!</b>)`);
       } else {
-        cs.wins += 1;
-        const req = reqForLevel(cs.level);
-        if (cs.wins >= req) {
-          cs.level += 1;
+        if (cs.level >= MAX_LEVEL) {
+          cs.level = MAX_LEVEL;
           cs.wins = 0;
           cs.losses = 0;
-          lvPillText = `🎉 Lv.${cs.level} 승급!`;
+          lvPillText = '🏆 전문가 Lv.10 유지';
           lvPillClass = 'lv-up';
-          sfxLevelUp();
-          roundEvents.push(`🆙 ${cat.icon} ${cat.name}: Lv.${cs.level - 1} → <b>Lv.${cs.level} 승급!</b>`);
-        } else {
-          lvPillText = `승급 ${cs.wins}/${req}`;
           sfxCorrect();
+        } else {
+          cs.wins += 1;
+          const req = reqForLevel(cs.level);
+          if (cs.wins >= req) {
+            cs.level = Math.min(MAX_LEVEL, cs.level + 1);
+            cs.wins = 0;
+            cs.losses = 0;
+            lvPillText = cs.level >= MAX_LEVEL ? `🏆 Lv.10 전문가 등극!` : `🎉 Lv.${cs.level} 승급!`;
+            lvPillClass = 'lv-up';
+            sfxLevelUp();
+            roundEvents.push(`🆙 ${cat.icon} ${cat.name}: Lv.${cs.level - 1} → <b>Lv.${cs.level} 승급!</b>`);
+          } else {
+            lvPillText = `승급 ${cs.wins}/${req}`;
+            sfxCorrect();
+          }
         }
       }
     } else {
@@ -1854,7 +2099,7 @@
     }
 
     $('summaryEmoji').textContent = emoji;
-    $('summaryRank').textContent = isReviewMode ? '📝 오답 복습 완료' : rank;
+    $('summaryRank').textContent = isReviewMode ? `📝 오답 복습 완료 (🪙 +${roundCoinsEarned} 획득)` : rank;
     $('summaryScore').textContent = `${roundCorrect} / ${total}`;
     $('summaryMsg').textContent = msgs[Math.floor(Math.random() * msgs.length)];
 
@@ -1885,11 +2130,23 @@
       const catSpec = shuffledCats.map(c => `${c.id}(${c.name}): Lv.${state.categories[c.id].level}`).join(', ');
       const avoidList = getAllQuestions().slice(-40).map(q => q.question).join(' | ');
 
-      const prompt = `당신은 한국어 일반상식 퀴즈쇼 출제자입니다.
-다음 7개 분야에서 각 1문제씩, 총 7개의 새롭고 흥미로운 일반상식 퀴즈를 JSON 배열로 출제하세요.
+      const prompt = `당신은 10단계 난이도를 정밀하게 조율하는 한국어 일반상식 퀴즈쇼 출제자입니다.
+다음 7개 분야에서 각 1문제씩, 총 7개의 새롭고 다채로운 일반상식 퀴즈를 JSON 배열로 출제하세요.
 분야 및 목표 난이도: ${catSpec}
-난이도 기준: Lv.1(매우 쉬움), Lv.2(보통), Lv.3(약간 어려움), Lv.4+(심화 상식).
-형식(type)은 "객관식", "빈칸 채우기", "O/X 퀴즈"를 골고루 섞으세요. (O/X 퀴즈는 options를 ["O (맞다)", "X (틀리다)"]로 2개, 나머지는 options 4개).
+
+[난이도 기준 - 반드시 준수]
+- Lv.1~2: 일상/입문 상식
+- Lv.3~4: 교양/중급 상식
+- Lv.5~6: 중상급/심화 상식 (헷갈리는 오답 보기 구성)
+- Lv.7~8: 고급/전문 교양 상식 (구체적 원리·역사적 맥락·세부 개념 요구)
+- Lv.9~10: 해당 분야 실제 전문가·연구자 수준의 고난도 지식 (단순 암기나 뻔한 상식 금지, 정밀한 개념 구분과 전문가적 식견 요구)
+
+[문제 형식(type) 다양화]
+- "객관식", "빈칸 채우기", "O/X 퀴즈", "주관식"을 다채롭게 섞으세요.
+- "O/X 퀴즈"는 options를 ["O (맞다)", "X (틀리다)"]로 2개 작성하고 answerIndex(0 또는 1)를 지정하세요.
+- "객관식"과 "빈칸 채우기"는 options를 4개 작성하고 answerIndex(0~3)를 지정하세요.
+- "주관식"은 options를 []로 두고, 가능한 정답 표기들을 담은 "shortAnswers": ["정답1", "정답2"] 배열을 제공하세요.
+
 아래 이미 출제된 문제와 절대 중복되지 않게 만드세요:
 ${avoidList}
 
@@ -1897,12 +2154,14 @@ ${avoidList}
 [
   {
     "category": "지정된 category id 문자열",
-    "level": 1,
+    "level": 5,
     "type": "객관식",
     "question": "문제 내용",
     "options": ["보기1", "보기2", "보기3", "보기4"],
+    "shortAnswers": [],
     "answerIndex": 0,
-    "explanation": "간결하고 유익한 1~2문장 해설"
+    "explanation": "간결하고 유익한 1~2문장 해설",
+    "hint": "정답을 직접 노출하지 않고 결정적 단서만 주는 1문장 힌트"
   }
 ]`;
 
@@ -1956,22 +2215,43 @@ ${avoidList}
 
       const fresh = [];
       parsed.forEach((item, idx) => {
-        if (!item || !item.question || !Array.isArray(item.options) || item.options.length < 2) return;
+        if (!item || !item.question) return;
         const catId = CAT_MAP[item.category] ? item.category : shuffledCats[idx % shuffledCats.length].id;
+        const targetLv = Math.min(MAX_LEVEL, Math.max(1, Number(item.level) || state.categories[catId].level || 1));
         const norm = normalizeText(item.question);
         if (existingNorms.has(norm)) return;
         existingNorms.add(norm);
-        const ansIdx = Math.max(0, Math.min(item.options.length - 1, Number(item.answerIndex) || 0));
-        fresh.push({
-          id: `ai_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-          category: catId,
-          level: Number(item.level) || state.categories[catId].level,
-          type: item.type || '객관식',
-          question: String(item.question).trim(),
-          options: item.options.map(String),
-          answerIndex: ansIdx,
-          explanation: String(item.explanation || 'AI가 출제한 일반상식 문제입니다.')
-        });
+
+        const hasShort = Array.isArray(item.shortAnswers) && item.shortAnswers.filter(Boolean).length > 0;
+        const hasOpts = Array.isArray(item.options) && item.options.length >= 2;
+
+        if (hasShort && (!hasOpts || item.type === '주관식')) {
+          fresh.push({
+            id: `ai_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            category: catId,
+            level: targetLv,
+            type: '주관식',
+            question: String(item.question).trim(),
+            options: [],
+            shortAnswers: item.shortAnswers.map(s => String(s).trim()).filter(Boolean),
+            answerIndex: 0,
+            explanation: String(item.explanation || 'AI가 출제한 일반상식 문제입니다.'),
+            hint: item.hint ? String(item.hint).trim() : ''
+          });
+        } else if (hasOpts) {
+          const ansIdx = Math.max(0, Math.min(item.options.length - 1, Number(item.answerIndex) || 0));
+          fresh.push({
+            id: `ai_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            category: catId,
+            level: targetLv,
+            type: item.type || (item.options.length === 2 ? 'O/X 퀴즈' : '객관식'),
+            question: String(item.question).trim(),
+            options: item.options.map(String),
+            answerIndex: ansIdx,
+            explanation: String(item.explanation || 'AI가 출제한 일반상식 문제입니다.'),
+            hint: item.hint ? String(item.hint).trim() : ''
+          });
+        }
       });
 
       if (!fresh.length) throw new Error('중복 제거 후 새 문제가 없습니다. 다시 시도해 주세요.');
@@ -1979,7 +2259,7 @@ ${avoidList}
       state.aiBank.push(...fresh);
       saveState();
       updateHeaderAndStats();
-      showToast(`✨ AI 새 문제 ${fresh.length}개가 은행에 영구 저장되었습니다!`);
+      showToast(`✨ [${usedModel}] 새 문제 ${fresh.length}개 생성 완료!`);
       startRound(fresh.slice(0, 7), false);
     } catch (err) {
       console.error(err);
@@ -2045,7 +2325,7 @@ ${avoidList}
     const s = summarizeState(state);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code)
-        .then(() => showToast(`📋 백업 복사 완료! (총 Lv.${s.totalLv} · 풀이 ${s.totalSolved}문제)`))
+        .then(() => showToast(`📋 백업 복사 완료! (총 Lv.${s.totalLv} · 🪙 ${s.coins} · 풀이 ${s.totalSolved}문제)`))
         .catch(() => prompt('아래 백업 코드를 복사하세요:', code));
     } else {
       prompt('아래 백업 코드를 복사하세요:', code);
@@ -2060,8 +2340,8 @@ ${avoidList}
       const inc = summarizeState(candidate);
 
       $('restoreCompareText').innerHTML = `
-        <b>[현재 기록]</b> 총 Lv.${cur.totalLv} · 풀이 ${cur.totalSolved}문제 · AI 은행 ${cur.aiCount}개<br/>
-        <b>[불러올 기록]</b> <span style="color:#67e8f9;">총 Lv.${inc.totalLv} · 풀이 ${inc.totalSolved}문제 · AI 은행 ${inc.aiCount}개</span>
+        <b>[현재 기록]</b> 총 Lv.${cur.totalLv} · 🪙 ${cur.coins} · 풀이 ${cur.totalSolved}문제 · AI ${cur.aiCount}개<br/>
+        <b>[불러올 기록]</b> <span style="color:#67e8f9;">총 Lv.${inc.totalLv} · 🪙 ${inc.coins} · 풀이 ${inc.totalSolved}문제 · AI ${inc.aiCount}개</span>
       `;
       $('restoreEmptyWarn').style.display = (cur.totalSolved > 0 && inc.totalSolved === 0 && inc.totalLv <= 15) ? 'block' : 'none';
       $('restorePreviewArea').style.display = 'block';
@@ -2174,6 +2454,8 @@ ${avoidList}
       updateHeaderAndStats();
       showToast('🗑️ API 키를 삭제했습니다.');
     };
+
+    $('hintBtn').onclick = useHint;
 
     $('nextBtn').onclick = () => {
       if (currentIdx + 1 < currentRound.length) {
