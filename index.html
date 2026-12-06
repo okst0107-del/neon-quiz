@@ -1434,7 +1434,7 @@
 <div class="loading-overlay" id="loadingOverlay">
   <div class="spinner"></div>
   <div id="loadingTitle" style="font-size:15px; font-weight:900; color:#67e8f9;">✨ AI가 맞춤 7문제를 출제 중...</div>
-  <div id="loadingSub" style="font-size:12px; color:#94a3b8; max-width:300px; line-height:1.5;">현재 분야별 레벨을 반영하고 중복 문제를 걸러내고 있어요 (최대 20초)</div>
+  <div id="loadingSub" style="font-size:12px; color:#94a3b8; max-width:300px; line-height:1.5;">현재 분야별 레벨을 반영하고 중복 문제를 걸러내고 있어요 (최대 90초)</div>
   <button class="util-btn" id="cancelAiBtn" style="margin-top:6px; padding:8px 16px;">✕ 취소하고 닫기</button>
 </div>
 
@@ -2732,6 +2732,227 @@
     updateHeaderAndStats();
   }
 
+  const QUIZ_RESPONSE_SCHEMA = {
+    type: 'ARRAY',
+    items: {
+      type: 'OBJECT',
+      properties: {
+        category: { type: 'STRING' },
+        level: { type: 'INTEGER' },
+        type: { type: 'STRING' },
+        question: { type: 'STRING' },
+        options: { type: 'ARRAY', items: { type: 'STRING' } },
+        shortAnswers: { type: 'ARRAY', items: { type: 'STRING' } },
+        answerIndex: { type: 'INTEGER' },
+        explanation: { type: 'STRING' },
+        hint: { type: 'STRING' }
+      },
+      required: ['category', 'level', 'type', 'question', 'options', 'answerIndex', 'explanation', 'hint']
+    }
+  };
+
+  function extractCandidateText(data) {
+    const parts = data?.candidates?.[0]?.content?.parts;
+    if (!Array.isArray(parts) || !parts.length) return '';
+    const answerParts = parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text);
+    if (answerParts.length) return answerParts.join('');
+    return parts.filter(p => p && typeof p.text === 'string').map(p => p.text).join('');
+  }
+
+  function repairJsonStrings(s) {
+    const out = [];
+    const stack = [];
+    let inStr = false;
+    let strIsKey = false;
+    let expectKey = false;
+    let esc = false;
+    const n = s.length;
+
+    for (let i = 0; i < n; i++) {
+      const ch = s[i];
+      if (!inStr) {
+        out.push(ch);
+        if (ch === '{') {
+          stack.push('{');
+          expectKey = true;
+        } else if (ch === '[') {
+          stack.push('[');
+          expectKey = false;
+        } else if (ch === '}' || ch === ']') {
+          if (stack.length) stack.pop();
+          expectKey = false;
+        } else if (ch === ',') {
+          expectKey = stack.length > 0 && stack[stack.length - 1] === '{';
+        } else if (ch === ':') {
+          expectKey = false;
+        } else if (ch === '"') {
+          inStr = true;
+          strIsKey = expectKey;
+        }
+        continue;
+      }
+
+      if (esc) {
+        out.push(ch);
+        esc = false;
+        continue;
+      }
+      if (ch === '\\') {
+        out.push(ch);
+        esc = true;
+        continue;
+      }
+      if (ch === '\n') {
+        out.push('\\n');
+        continue;
+      }
+      if (ch === '\r') continue;
+      if (ch === '\t') {
+        out.push('\\t');
+        continue;
+      }
+
+      if (ch === '"') {
+        let j = i + 1;
+        while (j < n && (s[j] === ' ' || s[j] === '\t' || s[j] === '\r' || s[j] === '\n')) j++;
+        const nextCh = j < n ? s[j] : '';
+        const top = stack.length ? stack[stack.length - 1] : '';
+        let closesStr = false;
+
+        if (strIsKey) {
+          closesStr = (nextCh === ':');
+        } else if (top === '{') {
+          if (nextCh === '}' || nextCh === '') {
+            closesStr = true;
+          } else if (nextCh === ',') {
+            const rest = s.slice(j + 1);
+            if (/^\s*(?:"[A-Za-z0-9_가-힣]+"\s*:|\})/.test(rest)) closesStr = true;
+          }
+        } else if (top === '[') {
+          if (nextCh === ']' || nextCh === '') {
+            closesStr = true;
+          } else if (nextCh === ',') {
+            const rest = s.slice(j + 1);
+            if (/^\s*(?:"|\{|\[|\]|-?\d|true|false|null)/.test(rest)) closesStr = true;
+          }
+        } else {
+          closesStr = nextCh === ':' || nextCh === ',' || nextCh === '}' || nextCh === ']' || nextCh === '';
+        }
+
+        if (closesStr) {
+          out.push('"');
+          inStr = false;
+          strIsKey = false;
+        } else {
+          out.push('\\"');
+        }
+        continue;
+      }
+
+      out.push(ch);
+    }
+
+    if (inStr) out.push('"');
+    return out.join('');
+  }
+
+  function stripTrailingCommas(s) {
+    return s.replace(/,\s*([}\]])/g, '$1');
+  }
+
+  function extractTopLevelObjects(text) {
+    const objs = [];
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    let start = -1;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') {
+        if (depth === 0) start = i;
+        depth += 1;
+      } else if (ch === '}') {
+        if (depth > 0) {
+          depth -= 1;
+          if (depth === 0 && start !== -1) {
+            objs.push(text.slice(start, i + 1));
+            start = -1;
+          }
+        }
+      }
+    }
+    return objs;
+  }
+
+  function parseQuizJsonResilient(rawText) {
+    const cleaned = String(rawText || '')
+      .replace(/```(?:json)?\s*([\s\S]*?)```/gi, '$1')
+      .trim();
+    const firstArr = cleaned.indexOf('[');
+    const lastArr = cleaned.lastIndexOf(']');
+    const lastBraceRaw = cleaned.lastIndexOf('}');
+    let candidate = cleaned;
+    if (firstArr !== -1 && lastArr > lastBraceRaw && lastArr > firstArr) {
+      candidate = cleaned.slice(firstArr, lastArr + 1);
+    } else if (firstArr !== -1) {
+      candidate = cleaned.slice(firstArr);
+    }
+
+    // Stage 1: Direct JSON.parse
+    try {
+      const arr = JSON.parse(candidate);
+      if (Array.isArray(arr) && arr.length) return { items: arr, mode: 'direct' };
+    } catch (e) {}
+
+    // Stage 2: Context-aware quote/newline repair + trailing comma cleanup
+    const repaired = stripTrailingCommas(repairJsonStrings(candidate));
+    try {
+      const arr = JSON.parse(repaired);
+      if (Array.isArray(arr) && arr.length) return { items: arr, mode: 'repaired_array' };
+    } catch (e) {}
+
+    // Stage 3: Truncated array recovery (cut cleanly at last '}')
+    const arrStart = repaired.indexOf('[');
+    const lastBrace = repaired.lastIndexOf('}');
+    if (arrStart !== -1 && lastBrace > arrStart) {
+      const truncTry = stripTrailingCommas(repaired.slice(arrStart, lastBrace + 1) + ']');
+      try {
+        const arr = JSON.parse(truncTry);
+        if (Array.isArray(arr) && arr.length) return { items: arr, mode: 'repaired_truncated' };
+      } catch (e) {}
+    }
+
+    // Stage 4: Individual object salvage so 1 malformed item never ruins the whole batch
+    for (const source of [repaired, candidate]) {
+      let rawObjs = extractTopLevelObjects(source);
+      if (rawObjs.length < 2) {
+        rawObjs = source
+          .split(/(?=\{\s*"category"\s*:)/)
+          .map(c => c.trim().replace(/,+$/, ''))
+          .filter(c => c.includes('"question"'));
+      }
+      const salvaged = [];
+      rawObjs.forEach(objStr => {
+        let fixed = stripTrailingCommas(repairJsonStrings(objStr));
+        if (!fixed.endsWith('}')) fixed += '}';
+        try {
+          const obj = JSON.parse(fixed);
+          if (obj && typeof obj === 'object' && obj.question) salvaged.push(obj);
+        } catch (e) {}
+      });
+      if (salvaged.length) return { items: salvaged, mode: `salvaged_${salvaged.length}` };
+    }
+
+    throw new Error('AI 응답 JSON 파싱 및 복구에 실패했습니다.');
+  }
+
   // AI Round Generation (Gemini API)
   async function generateAIRound() {
     const apiKey = storageAvailable ? (localStorage.getItem(API_KEY_STORAGE) || '').trim() : '';
@@ -2815,6 +3036,10 @@ ${slotLines}
 [절대 중복 금지 - 아래 기존 출제된 정답·주제와 겹치거나 말만 바꾼 문제 절대 출제 금지]
 ${avoidBlock}
 
+[JSON 형식 필수 규칙]
+- 문자열 값 안에는 큰따옴표(")를 절대 쓰지 말고 작은따옴표(')만 사용하세요.
+- 문자열 값 안에 줄바꿈을 넣지 마세요.
+
 순수 JSON 배열만 출력하세요:
 [
   {
@@ -2847,7 +3072,7 @@ ${avoidBlock}
         const modelId = tryModels[idx];
         usedModel = modelId;
         const isLite = modelId.includes('lite');
-        const timeoutMs = isLite ? 30000 : 60000;
+        const timeoutMs = isLite ? 35000 : 90000;
         const timeoutSec = Math.round(timeoutMs / 1000);
         const t0 = Date.now();
 
@@ -2867,11 +3092,15 @@ ${avoidBlock}
 
         try {
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
-          const callOnce = (useFastThinking) => {
+          const callOnce = (useFastThinking, useSchema) => {
             const genCfg = {
               temperature: 0.9,
+              maxOutputTokens: 8192,
               responseMimeType: 'application/json'
             };
+            if (useSchema) {
+              genCfg.responseSchema = QUIZ_RESPONSE_SCHEMA;
+            }
             if (useFastThinking && !isLite) {
               // Limit hidden thinking tokens so 3.8-flash / hydrogen finish quickly without timing out
               genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -2890,20 +3119,30 @@ ${avoidBlock}
             });
           };
 
-          let attempt = await callOnce(true);
           let fastModeUsed = !isLite;
+          let schemaUsed = true;
+          let attempt = await callOnce(fastModeUsed, schemaUsed);
 
-          // Safe fallback: if a model rejects thinkingBudget=0 with HTTP 400, immediately retry without thinkingConfig
+          // Safe fallback 1: if HTTP 400 with thinkingBudget=0, retry with schema only
           if (!attempt.ok && attempt.status === 400 && fastModeUsed) {
             fastModeUsed = false;
-            attempt = await callOnce(false);
+            attempt = await callOnce(false, schemaUsed);
+          }
+          // Safe fallback 2: if still HTTP 400 with responseSchema, retry plain JSON mimeType
+          if (!attempt.ok && attempt.status === 400 && schemaUsed) {
+            schemaUsed = false;
+            attempt = await callOnce(false, false);
           }
 
           clearTimeout(timerId);
           clearInterval(tickInterval);
           const sec = ((Date.now() - t0) / 1000).toFixed(1);
           if (attempt.ok) {
-            attemptLogs.push(`✅ <b>${modelId}</b>: 성공 (${sec}초${fastModeUsed ? ' · 빠른 추론' : ''})`);
+            const tags = [];
+            if (fastModeUsed) tags.push('빠른 추론');
+            if (schemaUsed) tags.push('JSON 스키마');
+            const tagStr = tags.length ? ` · ${tags.join('+')}` : '';
+            attemptLogs.push(`✅ <b>${modelId}</b>: 응답 수신 (${sec}초${tagStr})`);
             res = attempt;
             break;
           }
@@ -2931,26 +3170,39 @@ ${avoidBlock}
         }
       }
 
-      if (storageAvailable && attemptLogs.length) {
+      const saveAttemptLogs = () => {
+        if (!storageAvailable || !attemptLogs.length) return;
         try {
           localStorage.setItem(LAST_AI_LOG_STORAGE, JSON.stringify({
             time: new Date().toLocaleTimeString('ko-KR'),
             logs: attemptLogs
           }));
         } catch (e) {}
-      }
+      };
+      saveAttemptLogs();
 
       if (!res) {
         throw new Error(lastErr || 'AI 호출에 실패했습니다.');
       }
 
-      $('loadingTitle').textContent = '🛡️ 전체 은행과 의미·정답 중복 검사 중...';
+      $('loadingTitle').textContent = '🛡️ JSON 검증 및 의미·정답 중복 검사 중...';
       const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-      if (!jsonMatch) throw new Error('AI 응답에서 퀴즈 JSON을 찾지 못했습니다.');
-
-      const parsed = JSON.parse(jsonMatch[0]);
+      const rawText = extractCandidateText(data);
+      let parsed = [];
+      let parseMode = 'direct';
+      try {
+        const resParsed = parseQuizJsonResilient(rawText);
+        parsed = resParsed.items;
+        parseMode = resParsed.mode;
+        if (parseMode !== 'direct') {
+          attemptLogs.push(`🛠️ <b>JSON 자동 복구</b>: ${parseMode} (${parsed.length}개 추출)`);
+          saveAttemptLogs();
+        }
+      } catch (parseErr) {
+        attemptLogs.push(`❌ <b>JSON 파싱 실패</b>: ${parseErr.message}`);
+        saveAttemptLogs();
+        throw parseErr;
+      }
       const checkBank = [...getAllQuestions()];
       const freshPrimary = [];
       const freshBackup = [];
@@ -3077,7 +3329,7 @@ ${avoidBlock}
     if (!isQuiz) updateHeaderAndStats();
   }
 
-  const NON_QUIZ_MODEL_RE = /(tts|robotics|nano-banana|image|imagen|veo|lyria|embedding|aqa|audio|live|computer-use)/i;
+  const NON_QUIZ_MODEL_RE = /(tts|transcribe|robotics|nano-banana|image|imagen|veo|lyria|embedding|aqa|audio|live|computer-use)/i;
 
   function syncModelSelectOptions(discoveredList = null) {
     const sel = $('modelSelect');
